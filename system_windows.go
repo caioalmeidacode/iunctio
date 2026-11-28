@@ -1,0 +1,157 @@
+//go:build windows
+
+package main
+
+import (
+	"bytes"
+	"encoding/binary"
+	"encoding/xml"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"os/user"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"unicode/utf16"
+)
+
+const taskName = "Iunctio"
+
+var autostartOn atomic.Bool
+
+func autostartActive() bool { return autostartOn.Load() }
+
+func runHidden(name string, args ...string) (string, error) {
+	cmd := exec.Command(name, args...)
+	hideWindow(cmd)
+	out, err := cmd.CombinedOutput()
+	return string(out), err
+}
+
+func xmlEscape(s string) string {
+	var b bytes.Buffer
+	xml.EscapeText(&b, []byte(s))
+	return b.String()
+}
+
+func taskXML(exe, account string) string {
+	return `<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo><Description>Iunctio: teclado e mouse compartilhados entre computadores</Description></RegistrationInfo>
+  <Triggers>
+    <LogonTrigger><Enabled>true</Enabled><UserId>` + xmlEscape(account) + `</UserId></LogonTrigger>
+  </Triggers>
+  <Principals>
+    <Principal id="Author">
+      <UserId>` + xmlEscape(account) + `</UserId>
+      <LogonType>InteractiveToken</LogonType>
+      <RunLevel>HighestAvailable</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <AllowHardTerminate>true</AllowHardTerminate>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
+    <IdleSettings><StopOnIdleEnd>false</StopOnIdleEnd><RestartOnIdle>false</RestartOnIdle></IdleSettings>
+    <AllowStartOnDemand>true</AllowStartOnDemand>
+    <Enabled>true</Enabled>
+    <Hidden>false</Hidden>
+    <RunOnlyIfIdle>false</RunOnlyIfIdle>
+    <WakeToRun>false</WakeToRun>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <Priority>4</Priority>
+    <RestartOnFailure><Interval>PT1M</Interval><Count>999</Count></RestartOnFailure>
+  </Settings>
+  <Actions Context="Author">
+    <Exec>
+      <Command>` + xmlEscape(exe) + `</Command>
+      <Arguments>--background</Arguments>
+      <WorkingDirectory>` + xmlEscape(filepath.Dir(exe)) + `</WorkingDirectory>
+    </Exec>
+  </Actions>
+</Task>`
+}
+
+func utf16File(s string) []byte {
+	u := utf16.Encode([]rune(s))
+	b := make([]byte, 2+len(u)*2)
+	b[0], b[1] = 0xFF, 0xFE
+	for i, v := range u {
+		binary.LittleEndian.PutUint16(b[2+i*2:], v)
+	}
+	return b
+}
+
+func setAutostart(on bool) error {
+	if !on {
+		out, err := runHidden("schtasks", "/Delete", "/TN", taskName, "/F")
+		if err != nil && taskExists() {
+			return errors.New(strings.TrimSpace(out))
+		}
+		autostartOn.Store(false)
+		return nil
+	}
+	if !isAdmin() {
+		return errors.New("o Iunctio precisa estar aberto como administrador")
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	u, err := user.Current()
+	if err != nil {
+		return err
+	}
+	tmp := filepath.Join(os.TempDir(), fmt.Sprintf("iunctio-task-%d.xml", os.Getpid()))
+	if err := os.WriteFile(tmp, utf16File(taskXML(exe, u.Username)), 0o600); err != nil {
+		return err
+	}
+	defer os.Remove(tmp)
+	if out, err := runHidden("schtasks", "/Create", "/TN", taskName, "/XML", tmp, "/F"); err != nil {
+		return errors.New(strings.TrimSpace(out))
+	}
+	autostartOn.Store(true)
+	return nil
+}
+
+func taskExists() bool {
+	_, err := runHidden("schtasks", "/Query", "/TN", taskName)
+	return err == nil
+}
+
+func ensureFirewall(st *Store, exe string) {
+	if st.Get().FirewallFor == exe {
+		return
+	}
+	runHidden("netsh", "advfirewall", "firewall", "delete", "rule", "name="+taskName)
+	_, err1 := runHidden("netsh", "advfirewall", "firewall", "add", "rule", "name="+taskName, "dir=in", "action=allow",
+		"program="+exe, "enable=yes", "profile=any")
+	_, err2 := runHidden("netsh", "advfirewall", "firewall", "add", "rule", "name="+taskName, "dir=in", "action=allow",
+		"protocol=UDP", fmt.Sprintf("localport=%d", udpPort), "enable=yes", "profile=any")
+	if err1 == nil && err2 == nil {
+		st.Update(func(s *Settings) { s.FirewallFor = exe })
+	}
+}
+
+func integrateSystem(st *Store) {
+	autostartOn.Store(taskExists())
+	if !isAdmin() {
+		notify("Iunctio sem permissão de administrador", "Abra o Iunctio como administrador para controlar janelas elevadas e iniciar com o Windows.")
+		return
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return
+	}
+	ensureFirewall(st, exe)
+	if st.Get().Autostart {
+		if err := setAutostart(true); err != nil {
+			notify("Inicialização com o Windows", "Não foi possível registrar a tarefa: "+err.Error())
+		}
+	}
+}
