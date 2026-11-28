@@ -122,7 +122,15 @@ func reinstallHooks() {
 	}
 }
 
-func mouseProc(code, wParam, lParam uintptr) uintptr {
+func passOnPanic(code, wParam, lParam uintptr, result *uintptr) {
+	if recover() != nil {
+		*result, _, _ = procCallNextHookEx.Call(0, code, wParam, lParam)
+		showCursor()
+	}
+}
+
+func mouseProc(code, wParam, lParam uintptr) (result uintptr) {
+	defer passOnPanic(code, wParam, lParam, &result)
 	if int32(code) == 0 {
 		hookCount.Add(1)
 		h := (*msllHook)(unsafe.Pointer(lParam))
@@ -135,7 +143,8 @@ func mouseProc(code, wParam, lParam uintptr) uintptr {
 	return r
 }
 
-func keyProc(code, wParam, lParam uintptr) uintptr {
+func keyProc(code, wParam, lParam uintptr) (result uintptr) {
+	defer passOnPanic(code, wParam, lParam, &result)
 	if int32(code) == 0 {
 		hookCount.Add(1)
 		h := (*kbdllHook)(unsafe.Pointer(lParam))
