@@ -1,8 +1,10 @@
-package main
+package bridge
 
 import (
 	"net"
 	"testing"
+
+	"iunctio/internal/seal"
 )
 
 func pipeHandshake(t *testing.T, keyA, keyB string) (error, error) {
@@ -24,23 +26,23 @@ func pipeHandshake(t *testing.T, keyA, keyB string) (error, error) {
 	idA, idB := "00112233445566778899aabbccddeeff", "ffeeddccbbaa99887766554433221100"
 	errs := make(chan error, 1)
 	go func() {
-		_, tx, rx, err := handshake(b, false, masterKey(keyB), idB, Hello{ID: idB, Name: "lap"})
+		_, tx, rx, err := handshake(b, false, seal.MasterKey(keyB), idB, Hello{ID: idB, Name: "lap"})
 		if err == nil {
-			plain, oerr := rx.open(mustRead(t, b))
+			plain, oerr := rx.Open(mustRead(t, b))
 			if oerr != nil || string(plain) != "ping" {
 				t.Error("listener could not read the dialer frame")
 			}
-			writeRaw(b, tx.seal([]byte("pong")))
+			writeRaw(b, tx.Seal([]byte("pong")))
 		}
 		errs <- err
 	}()
-	h, tx, rx, err := handshake(a, true, masterKey(keyA), idA, Hello{ID: idA, Name: "desk"})
+	h, tx, rx, err := handshake(a, true, seal.MasterKey(keyA), idA, Hello{ID: idA, Name: "desk"})
 	if err == nil {
 		if h.Name != "lap" {
 			t.Errorf("hello name %q", h.Name)
 		}
-		writeRaw(a, tx.seal([]byte("ping")))
-		plain, oerr := rx.open(mustRead(t, a))
+		writeRaw(a, tx.Seal([]byte("ping")))
+		plain, oerr := rx.Open(mustRead(t, a))
 		if oerr != nil || string(plain) != "pong" {
 			t.Error("dialer could not read the listener frame")
 		}
@@ -72,21 +74,21 @@ func TestHandshakeWrongKey(t *testing.T) {
 }
 
 func TestBeacon(t *testing.T) {
-	m := masterKey("KEYKEYKEYKEY")
+	m := seal.MasterKey("KEYKEYKEYKEY")
 	id := "00112233445566778899aabbccddeeff"
 	b := encodeBeacon(m, id, "Notebook", tcpPort)
 	gid, name, port, valid, ok := decodeBeacon(m, b)
 	if !ok || !valid || gid != id || name != "Notebook" || port != tcpPort {
 		t.Fatalf("decode %v %v %v %v %v", gid, name, port, valid, ok)
 	}
-	if _, _, _, valid, ok := decodeBeacon(masterKey("OTHEROTHEROTHER"), b); !ok || valid {
+	if _, _, _, valid, ok := decodeBeacon(seal.MasterKey("OTHEROTHEROTHER"), b); !ok || valid {
 		t.Fatal("beacon accepted with another key")
 	}
 }
 
 func TestKeyFormat(t *testing.T) {
-	k := generateKey()
-	if len(normalizeKey(k)) != 20 || formatKey(normalizeKey(k)) != k {
+	k := seal.GenerateKey()
+	if len(seal.NormalizeKey(k)) != 20 || seal.FormatKey(seal.NormalizeKey(k)) != k {
 		t.Fatalf("key %q", k)
 	}
 }

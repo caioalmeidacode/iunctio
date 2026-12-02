@@ -1,4 +1,4 @@
-package main
+package events
 
 import (
 	"encoding/json"
@@ -17,7 +17,7 @@ type Hub struct {
 	pending bool
 }
 
-var hub = &Hub{clients: map[chan []byte]struct{}{}}
+var Default = &Hub{clients: map[chan []byte]struct{}{}}
 
 func (h *Hub) Subscribe() chan []byte {
 	ch := make(chan []byte, 64)

@@ -1,6 +1,6 @@
 //go:build windows
 
-package main
+package bridge
 
 import (
 	"os"
@@ -54,13 +54,13 @@ func onUI(f func()) {
 	}
 }
 
-func runPlatform(n *Node, open, quit func()) {
+func RunPlatform(n *Node, open, quit func()) {
 	theNode, openUI, quitApp = n, open, quit
 	go inputThread()
 	runtime.LockOSThread()
 	hwnd := createWindow("IunctioShell", shellProcCB, 0)
 	if hwnd == 0 {
-		fatal("Não foi possível criar a janela de sistema do Iunctio.")
+		Fatal("Não foi possível criar a janela de sistema do Iunctio.")
 	}
 	shellHwnd.Store(hwnd)
 	taskbarMsg, _, _ = procRegisterWindowMessageW.Call(ptr(utf16Ptr("TaskbarCreated")))
@@ -135,7 +135,7 @@ func mouseProc(code, wParam, lParam uintptr) (result uintptr) {
 		hookCount.Add(1)
 		h := (*msllHook)(unsafe.Pointer(lParam))
 		ev := MouseEvent{Msg: uint32(wParam), Pt: h.pt, Data: h.mouseData, Injected: h.flags&llmhfInjected != 0 || h.extra == injectTag}
-		if theNode.ctl.Mouse(ev) {
+		if theNode.Ctl.Mouse(ev) {
 			return 1
 		}
 	}
@@ -153,7 +153,7 @@ func keyProc(code, wParam, lParam uintptr) (result uintptr) {
 			Ext: h.flags&llkhfExtended != 0, Up: h.flags&llkhfUp != 0,
 			Injected: h.flags&llkhfInjected != 0 || h.extra == injectTag,
 		}
-		if theNode.ctl.Key(ev) {
+		if theNode.Ctl.Key(ev) {
 			return 1
 		}
 	}
@@ -201,7 +201,7 @@ func handleRawInput(lParam uintptr) {
 	}
 	rawCount.Add(1)
 	if dx != 0 || dy != 0 {
-		theNode.ctl.RawMouse(dx, dy)
+		theNode.Ctl.RawMouse(dx, dy)
 	}
 }
 
@@ -235,7 +235,7 @@ func shellWndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 	case msg == wmWtsSessionChange:
 		switch wParam {
 		case wtsSessionLock:
-			go theNode.ctl.returnLocal()
+			go theNode.Ctl.returnLocal()
 		case wtsSessionUnlock:
 			reinstallHooks()
 		}
@@ -244,7 +244,7 @@ func shellWndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 		go func() {
 			time.Sleep(2 * time.Second)
 			theNode.setMonitors(enumMonitors())
-			theNode.reconnectAll()
+			theNode.ReconnectAll()
 		}()
 	}
 	r, _, _ := procDefWindowProcW.Call(hwnd, msg, wParam, lParam)
@@ -330,7 +330,7 @@ func showTrayMenu(hwnd uintptr) {
 		return
 	}
 	defer procDestroyMenu.Call(m)
-	paused := theNode.store.Get().Paused
+	paused := theNode.Store.Get().Paused
 	procAppendMenuW.Call(m, mfString, menuOpen, ptr(utf16Ptr("Abrir Iunctio")))
 	procAppendMenuW.Call(m, mfSeparator, 0, 0)
 	pauseFlags := uintptr(mfString)
@@ -351,7 +351,7 @@ func showTrayMenu(hwnd uintptr) {
 	case menuPause:
 		go theNode.setPaused(!paused)
 	case menuReconnect:
-		go theNode.reconnectAll()
+		go theNode.ReconnectAll()
 	case menuQuit:
 		exitApp()
 	}

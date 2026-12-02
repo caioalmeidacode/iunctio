@@ -1,4 +1,4 @@
-package main
+package bridge
 
 import (
 	"bytes"
@@ -17,6 +17,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"iunctio/internal/seal"
 )
 
 const (
@@ -105,14 +107,14 @@ func (cb *Clipboard) remember(kind string, data []byte) bool {
 }
 
 func (cb *Clipboard) localText(s string) {
-	if s == "" || !cb.n.store.Get().Clipboard || len(s) > maxBlob {
+	if s == "" || !cb.n.Store.Get().Clipboard || len(s) > maxBlob {
 		return
 	}
 	cb.pushBlob("text", []byte(s))
 }
 
 func (cb *Clipboard) localImage(dib []byte) {
-	if len(dib) == 0 || !cb.n.store.Get().Clipboard || len(dib) > maxBlob {
+	if len(dib) == 0 || !cb.n.Store.Get().Clipboard || len(dib) > maxBlob {
 		return
 	}
 	cb.pushBlob("image", dib)
@@ -150,7 +152,7 @@ func (cb *Clipboard) sendBlob(p *Peer, kind string, data []byte) {
 }
 
 func (cb *Clipboard) localFiles(paths []string) {
-	s := cb.n.store.Get()
+	s := cb.n.Store.Get()
 	if len(paths) == 0 || !s.Files {
 		return
 	}
@@ -233,12 +235,12 @@ func (cb *Clipboard) becameActive() {
 		pf.warned = true
 		cb.mu.Unlock()
 		if warn {
-			notify("Arquivos não transferidos", fmt.Sprintf("%s passa do limite de %d MB definido no Iunctio.", humanBytes(pf.Total), cb.n.store.Get().FileLimitMB))
+			notify("Arquivos não transferidos", fmt.Sprintf("%s passa do limite de %d MB definido no Iunctio.", humanBytes(pf.Total), cb.n.Store.Get().FileLimitMB))
 		}
 		return
 	}
 	p := cb.n.peer(pf.peer)
-	if p == nil || !cb.n.store.Get().Files {
+	if p == nil || !cb.n.Store.Get().Files {
 		cb.mu.Unlock()
 		return
 	}
@@ -408,7 +410,7 @@ func (s *inStream) write(data []byte) {
 	}
 	if s.h.Kind != "files" {
 		if int64(s.buf.Len()+len(data)) > s.h.Size {
-			s.err = errBadFrame
+			s.err = seal.ErrBadFrame
 			return
 		}
 		s.buf.Write(data)
@@ -416,7 +418,7 @@ func (s *inStream) write(data []byte) {
 	}
 	for len(data) > 0 {
 		if s.f == nil {
-			s.err = errBadFrame
+			s.err = seal.ErrBadFrame
 			return
 		}
 		k := int(min(s.left, int64(len(data))))

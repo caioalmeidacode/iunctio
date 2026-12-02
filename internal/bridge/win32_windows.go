@@ -1,10 +1,12 @@
 //go:build windows
 
-package main
+package bridge
 
 import (
 	"syscall"
 	"unsafe"
+
+	"iunctio/internal/layout"
 )
 
 var (
@@ -194,7 +196,7 @@ type msgT struct {
 	wParam   uintptr
 	lParam   uintptr
 	time     uint32
-	pt       Point
+	pt       layout.Point
 	lPrivate uint32
 }
 
@@ -214,7 +216,7 @@ type wndClassExW struct {
 }
 
 type msllHook struct {
-	pt        Point
+	pt        layout.Point
 	mouseData uint32
 	flags     uint32
 	time      uint32

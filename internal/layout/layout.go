@@ -1,6 +1,8 @@
-package main
+package layout
 
-import "sort"
+import (
+	"sort"
+)
 
 type Point struct {
 	X int32 `json:"x"`
@@ -61,14 +63,14 @@ func (l Layout) Clone() Layout {
 	return c
 }
 
-func (l Layout) newerThan(o Layout) bool {
+func (l Layout) NewerThan(o Layout) bool {
 	if l.Version != o.Version {
 		return l.Version > o.Version
 	}
 	return l.Author < o.Author
 }
 
-func mergeLayouts(winner, loser Layout) Layout {
+func MergeLayouts(winner, loser Layout) Layout {
 	out := winner.Clone()
 	for id, p := range loser.Positions {
 		if _, ok := out.Positions[id]; !ok {
@@ -78,7 +80,7 @@ func mergeLayouts(winner, loser Layout) Layout {
 	return out
 }
 
-func placeBeside(l Layout, mons map[string][]Monitor, id string) Point {
+func PlaceBeside(l Layout, mons map[string][]Monitor, id string) Point {
 	first := true
 	var right, top int32
 	for other, pos := range l.Positions {
@@ -123,7 +125,7 @@ type World struct {
 	pos     map[string]Point
 }
 
-func buildWorld(self string, l Layout, mons map[string][]Monitor) World {
+func BuildWorld(self string, l Layout, mons map[string][]Monitor) World {
 	w := World{self: self, pos: map[string]Point{}}
 	ids := make([]string, 0, len(mons))
 	for id := range mons {
@@ -147,7 +149,7 @@ func buildWorld(self string, l Layout, mons map[string][]Monitor) World {
 	return w
 }
 
-func (w World) toLocal(machine string, p Point) Point {
+func (w World) ToLocal(machine string, p Point) Point {
 	o := w.pos[machine]
 	return Point{p.X - o.X, p.Y - o.Y}
 }
@@ -190,12 +192,12 @@ func (w World) nearestOf(machine string, p Point) (Screen, bool) {
 	return best, found
 }
 
-func (w World) has(machine string) bool {
+func (w World) Has(machine string) bool {
 	_, ok := w.nearestOf(machine, Point{})
 	return ok
 }
 
-func (w World) primaryCenter(machine string) (Point, bool) {
+func (w World) PrimaryCenter(machine string) (Point, bool) {
 	var fallback Screen
 	found := false
 	for _, s := range w.screens {
@@ -212,7 +214,7 @@ func (w World) primaryCenter(machine string) (Point, bool) {
 	return fallback.Rect.Center(), found
 }
 
-func (w World) edgeCrossing(local Point, dx, dy int32) (Screen, Point, bool) {
+func (w World) EdgeCrossing(local Point, dx, dy int32) (Screen, Point, bool) {
 	p := w.toWorld(w.self, local)
 	var probes []Point
 	if dx > 0 {
@@ -233,7 +235,7 @@ func (w World) edgeCrossing(local Point, dx, dy int32) (Screen, Point, bool) {
 	return Screen{}, Point{}, false
 }
 
-func (w World) step(current string, from Point, dx, dy int32, cross bool) (string, Point) {
+func (w World) Step(current string, from Point, dx, dy int32, cross bool) (string, Point) {
 	to := Point{from.X + dx, from.Y + dy}
 	if _, ok := w.machineAt(current, to); ok {
 		return current, to
@@ -252,7 +254,7 @@ func (w World) step(current string, from Point, dx, dy int32, cross bool) (strin
 	return current, home.Rect.Clamp(to)
 }
 
-func (w World) order() []string {
+func (w World) Order() []string {
 	type entry struct {
 		id   string
 		x, y int32

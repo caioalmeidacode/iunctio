@@ -1,25 +1,27 @@
 //go:build windows
 
-package main
+package bridge
 
 import (
 	"sync"
 	"sync/atomic"
 	"syscall"
 	"unsafe"
+
+	"iunctio/internal/layout"
 )
 
 var systemCursors = []uintptr{32512, 32513, 32514, 32515, 32516, 32642, 32643, 32644, 32645, 32646, 32648, 32649, 32650, 32651, 32671, 32672}
 
 var cursorHidden atomic.Bool
 
-func getCursorPos() Point {
-	var p Point
+func getCursorPos() layout.Point {
+	var p layout.Point
 	procGetCursorPos.Call(ptr(&p))
 	return p
 }
 
-func setCursorPos(p Point) {
+func setCursorPos(p layout.Point) {
 	procSetCursorPos.Call(uintptr(p.X), uintptr(p.Y))
 }
 
@@ -56,7 +58,7 @@ func sendMouse(in mouseInput) {
 	procSendInput.Call(1, ptr(&in), unsafe.Sizeof(in))
 }
 
-func injectMove(p Point) {
+func injectMove(p layout.Point) {
 	vx, vy := metric(smXVirtualScreen), metric(smYVirtualScreen)
 	vw, vh := metric(smCxVirtualScreen), metric(smCyVirtualScreen)
 	if vw <= 0 || vh <= 0 {
@@ -118,10 +120,10 @@ func keepAwake() {
 var monitorEnum struct {
 	sync.Mutex
 	cb   uintptr
-	list []Monitor
+	list []layout.Monitor
 }
 
-func enumMonitors() []Monitor {
+func enumMonitors() []layout.Monitor {
 	monitorEnum.Lock()
 	defer monitorEnum.Unlock()
 	if monitorEnum.cb == 0 {
@@ -129,8 +131,8 @@ func enumMonitors() []Monitor {
 			mi := monitorInfo{cbSize: uint32(unsafe.Sizeof(monitorInfo{}))}
 			if ok, _, _ := procGetMonitorInfoW.Call(hmon, ptr(&mi)); ok != 0 {
 				r := mi.monitor
-				monitorEnum.list = append(monitorEnum.list, Monitor{
-					Rect:    Rect{X: r.left, Y: r.top, W: r.right - r.left, H: r.bottom - r.top},
+				monitorEnum.list = append(monitorEnum.list, layout.Monitor{
+					Rect:    layout.Rect{X: r.left, Y: r.top, W: r.right - r.left, H: r.bottom - r.top},
 					Primary: mi.flags&1 != 0,
 				})
 			}
@@ -140,7 +142,7 @@ func enumMonitors() []Monitor {
 	monitorEnum.list = nil
 	procEnumDisplayMonitors.Call(0, 0, monitorEnum.cb, 0)
 	if len(monitorEnum.list) == 0 {
-		return []Monitor{{Rect: Rect{W: metric(0), H: metric(1)}, Primary: true}}
+		return []layout.Monitor{{Rect: layout.Rect{W: metric(0), H: metric(1)}, Primary: true}}
 	}
-	return append([]Monitor(nil), monitorEnum.list...)
+	return append([]layout.Monitor(nil), monitorEnum.list...)
 }

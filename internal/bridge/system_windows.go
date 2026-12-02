@@ -1,6 +1,6 @@
 //go:build windows
 
-package main
+package bridge
 
 import (
 	"bytes"
@@ -15,6 +15,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"unicode/utf16"
+
+	"iunctio/internal/store"
 )
 
 const taskName = "Iunctio"
@@ -87,7 +89,7 @@ func utf16File(s string) []byte {
 	return b
 }
 
-func setAutostart(on bool) error {
+func SetAutostart(on bool) error {
 	if !on {
 		out, err := runHidden("schtasks", "/Delete", "/TN", taskName, "/F")
 		if err != nil && taskExists() {
@@ -124,7 +126,7 @@ func taskExists() bool {
 	return err == nil
 }
 
-func ensureFirewall(st *Store, exe string) {
+func ensureFirewall(st *store.Store, exe string) {
 	if st.Get().FirewallFor == exe {
 		return
 	}
@@ -134,11 +136,11 @@ func ensureFirewall(st *Store, exe string) {
 	_, err2 := runHidden("netsh", "advfirewall", "firewall", "add", "rule", "name="+taskName, "dir=in", "action=allow",
 		"protocol=UDP", fmt.Sprintf("localport=%d", udpPort), "enable=yes", "profile=any")
 	if err1 == nil && err2 == nil {
-		st.Update(func(s *Settings) { s.FirewallFor = exe })
+		st.Update(func(s *store.Settings) { s.FirewallFor = exe })
 	}
 }
 
-func integrateSystem(st *Store) {
+func IntegrateSystem(st *store.Store) {
 	autostartOn.Store(taskExists())
 	if !isAdmin() {
 		notify("Iunctio sem permissão de administrador", "Abra o Iunctio como administrador para controlar janelas elevadas e iniciar com o Windows.")
@@ -150,7 +152,7 @@ func integrateSystem(st *Store) {
 	}
 	ensureFirewall(st, exe)
 	if st.Get().Autostart {
-		if err := setAutostart(true); err != nil {
+		if err := SetAutostart(true); err != nil {
 			notify("Inicialização com o Windows", "Não foi possível registrar a tarefa: "+err.Error())
 		}
 	}

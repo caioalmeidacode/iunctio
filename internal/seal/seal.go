@@ -1,4 +1,4 @@
-package main
+package seal
 
 import (
 	"crypto/aes"
@@ -16,13 +16,13 @@ import (
 
 const (
 	keyIterations = 210000
-	minKeyLength  = 12
+	MinKeyLength  = 12
 	keyAlphabet   = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 )
 
-var errBadFrame = errors.New("frame inválido")
+var ErrBadFrame = errors.New("frame inválido")
 
-func normalizeKey(k string) string {
+func NormalizeKey(k string) string {
 	var b strings.Builder
 	for _, r := range strings.ToUpper(k) {
 		if (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') {
@@ -32,7 +32,7 @@ func normalizeKey(k string) string {
 	return b.String()
 }
 
-func generateKey() string {
+func GenerateKey() string {
 	buf := make([]byte, 20)
 	rand.Read(buf)
 	var b strings.Builder
@@ -45,8 +45,8 @@ func generateKey() string {
 	return b.String()
 }
 
-func formatKey(k string) string {
-	n := normalizeKey(k)
+func FormatKey(k string) string {
+	n := NormalizeKey(k)
 	var b strings.Builder
 	for i, r := range n {
 		if i > 0 && i%5 == 0 {
@@ -63,8 +63,8 @@ var masterCache struct {
 	val []byte
 }
 
-func masterKey(key string) []byte {
-	n := normalizeKey(key)
+func MasterKey(key string) []byte {
+	n := NormalizeKey(key)
 	masterCache.mu.Lock()
 	defer masterCache.mu.Unlock()
 	if masterCache.val != nil && masterCache.key == n {
@@ -78,7 +78,7 @@ func masterKey(key string) []byte {
 	return v
 }
 
-func keyFingerprint(master []byte) string {
+func KeyFingerprint(master []byte) string {
 	m := hmac.New(sha256.New, master)
 	m.Write([]byte("iunctio/v1/fingerprint"))
 	s := m.Sum(nil)
@@ -93,19 +93,19 @@ func keyFingerprint(master []byte) string {
 	return string(out)
 }
 
-func beaconTag(master, data []byte) []byte {
+func BeaconTag(master, data []byte) []byte {
 	m := hmac.New(sha256.New, master)
 	m.Write([]byte("iunctio/v1/beacon"))
 	m.Write(data)
 	return m.Sum(nil)[:16]
 }
 
-type sealer struct {
+type Sealer struct {
 	aead    cipher.AEAD
 	counter uint64
 }
 
-func newSealer(key []byte) *sealer {
+func newSealer(key []byte) *Sealer {
 	block, err := aes.NewCipher(key)
 	if err != nil {
 		panic(err)
@@ -114,29 +114,29 @@ func newSealer(key []byte) *sealer {
 	if err != nil {
 		panic(err)
 	}
-	return &sealer{aead: aead}
+	return &Sealer{aead: aead}
 }
 
-func (s *sealer) nonce() []byte {
+func (s *Sealer) nonce() []byte {
 	n := make([]byte, s.aead.NonceSize())
 	binary.BigEndian.PutUint64(n[len(n)-8:], s.counter)
 	s.counter++
 	return n
 }
 
-func (s *sealer) seal(plain []byte) []byte {
+func (s *Sealer) Seal(plain []byte) []byte {
 	return s.aead.Seal(nil, s.nonce(), plain, nil)
 }
 
-func (s *sealer) open(sealed []byte) ([]byte, error) {
+func (s *Sealer) Open(sealed []byte) ([]byte, error) {
 	out, err := s.aead.Open(nil, s.nonce(), sealed, nil)
 	if err != nil {
-		return nil, errBadFrame
+		return nil, ErrBadFrame
 	}
 	return out, nil
 }
 
-func sessionSealers(master, dialerSalt, listenerSalt []byte, dialer bool) (tx, rx *sealer) {
+func SessionSealers(master, dialerSalt, listenerSalt []byte, dialer bool) (tx, rx *Sealer) {
 	salt := append(append([]byte{}, dialerSalt...), listenerSalt...)
 	keys, err := hkdf.Key(sha256.New, master, salt, "iunctio/v1/session", 64)
 	if err != nil {

@@ -1,4 +1,4 @@
-package main
+package bridge
 
 import (
 	"bytes"
@@ -7,6 +7,8 @@ import (
 	"encoding/hex"
 	"net"
 	"time"
+
+	"iunctio/internal/seal"
 )
 
 const beaconMagic = "IUNCBCN\x01"
@@ -22,7 +24,7 @@ func encodeBeacon(master []byte, id, name string, port int) []byte {
 	binary.Write(&b, binary.BigEndian, uint16(port))
 	b.WriteByte(byte(len(name)))
 	b.WriteString(name)
-	b.Write(beaconTag(master, b.Bytes()))
+	b.Write(seal.BeaconTag(master, b.Bytes()))
 	return b.Bytes()
 }
 
@@ -39,7 +41,7 @@ func decodeBeacon(master, b []byte) (id, name string, port int, valid, ok bool) 
 	id = hex.EncodeToString(b[len(beaconMagic) : len(beaconMagic)+16])
 	port = int(binary.BigEndian.Uint16(b[len(beaconMagic)+16:]))
 	name = string(b[head : head+nl])
-	valid = hmac.Equal(beaconTag(master, body), b[head+nl:])
+	valid = hmac.Equal(seal.BeaconTag(master, body), b[head+nl:])
 	return id, name, port, valid, true
 }
 
@@ -121,7 +123,7 @@ func (n *Node) beaconLoop(conn *net.UDPConn, stop chan struct{}) {
 	defer t.Stop()
 	for {
 		if n.hasKey() {
-			msg := encodeBeacon(n.Master(), n.selfID, n.store.Get().Name, tcpPort)
+			msg := encodeBeacon(n.Master(), n.selfID, n.Store.Get().Name, tcpPort)
 			for _, dst := range broadcastTargets() {
 				conn.WriteToUDP(msg, dst)
 			}

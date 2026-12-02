@@ -1,10 +1,13 @@
-package main
+package bridge
 
 import (
 	"encoding/binary"
 	"runtime"
 	"sync"
 	"time"
+
+	"iunctio/internal/layout"
+	"iunctio/internal/store"
 )
 
 const (
@@ -40,7 +43,7 @@ const (
 
 type MouseEvent struct {
 	Msg      uint32
-	Pt       Point
+	Pt       layout.Point
 	Data     uint32
 	Injected bool
 }
@@ -79,13 +82,13 @@ type Controller struct {
 	mu            sync.Mutex
 	pending       []func()
 	opt           controlOptions
-	world         World
+	world         layout.World
 	target        string
 	tp            *Peer
-	pos           Point
-	park          Point
+	pos           layout.Point
+	park          layout.Point
 	settle        bool
-	exitLocal     Point
+	exitLocal     layout.Point
 	remoteKeys    map[uint16]keyInfo
 	remoteButtons uint8
 	localKeys     map[uint16]keyInfo
@@ -103,7 +106,7 @@ func newController(n *Node) *Controller {
 		n: n, remoteKeys: map[uint16]keyInfo{}, localKeys: map[uint16]keyInfo{},
 		mods: map[uint16]bool{}, swallow: map[uint16]bool{},
 	}
-	c.applySettings(n.store.Get())
+	c.ApplySettings(n.Store.Get())
 	return c
 }
 
@@ -123,7 +126,7 @@ func (c *Controller) unlock() {
 
 func (c *Controller) later(f func()) { c.pending = append(c.pending, f) }
 
-func (c *Controller) applySettings(s Settings) {
+func (c *Controller) ApplySettings(s store.Settings) {
 	c.lock()
 	c.opt = controlOptions{hideCursor: s.HideCursor, hotkeys: s.Hotkeys, switchWhileDragging: s.SwitchWhileDragging, paused: s.Paused}
 	if c.opt.paused {
@@ -132,10 +135,10 @@ func (c *Controller) applySettings(s Settings) {
 	c.unlock()
 }
 
-func (c *Controller) setWorld(w World) {
+func (c *Controller) setWorld(w layout.World) {
 	c.lock()
 	c.world = w
-	if c.target != "" && !w.has(c.target) {
+	if c.target != "" && !w.Has(c.target) {
 		c.returnLocalLocked()
 	}
 	c.unlock()
@@ -157,7 +160,7 @@ func (c *Controller) State() ControlState {
 			active = c.controlledBy
 		}
 	}
-	return ControlState{Active: active, ControlledBy: c.controlledBy, Order: c.world.order()}
+	return ControlState{Active: active, ControlledBy: c.controlledBy, Order: c.world.Order()}
 }
 
 func (c *Controller) activeSince(d time.Duration) bool {
@@ -166,7 +169,7 @@ func (c *Controller) activeSince(d time.Duration) bool {
 	return time.Since(c.lastPhysical) < d
 }
 
-func (c *Controller) changed() { go c.n.changed() }
+func (c *Controller) changed() { go c.n.Changed() }
 
 func (c *Controller) RawMouse(dx, dy int32) {
 	c.lock()
@@ -177,7 +180,7 @@ func (c *Controller) RawMouse(dx, dy int32) {
 	if c.localButtons != 0 && !c.opt.switchWhileDragging {
 		return
 	}
-	s, q, ok := c.world.edgeCrossing(getCursorPos(), dx, dy)
+	s, q, ok := c.world.EdgeCrossing(getCursorPos(), dx, dy)
 	if ok {
 		c.enterLocked(s.Machine, q)
 	}
@@ -304,14 +307,14 @@ func (c *Controller) hotkeyLocked(vk uint16) bool {
 	case c.opt.paused:
 		return false
 	case vk >= vkF1 && vk <= vkF4:
-		ids := c.world.order()
+		ids := c.world.Order()
 		i := int(vk - vkF1)
 		if i >= len(ids) {
 			return true
 		}
 		if ids[i] == c.n.selfID {
 			c.returnLocalLocked()
-		} else if pt, ok := c.world.primaryCenter(ids[i]); ok && ids[i] != c.target {
+		} else if pt, ok := c.world.PrimaryCenter(ids[i]); ok && ids[i] != c.target {
 			c.enterLocked(ids[i], pt)
 		}
 		return true
@@ -321,7 +324,7 @@ func (c *Controller) hotkeyLocked(vk uint16) bool {
 		c.later(lockWorkstation)
 		return true
 	case vk == vkR:
-		go c.n.reconnectAll()
+		go c.n.ReconnectAll()
 		return true
 	}
 	return false
@@ -349,14 +352,14 @@ func (c *Controller) physicalLocked(move bool) {
 	c.changed()
 }
 
-func (c *Controller) parkPoint() Point {
-	if pt, ok := c.world.primaryCenter(c.n.selfID); ok {
-		return c.world.toLocal(c.n.selfID, pt)
+func (c *Controller) parkPoint() layout.Point {
+	if pt, ok := c.world.PrimaryCenter(c.n.selfID); ok {
+		return c.world.ToLocal(c.n.selfID, pt)
 	}
 	return getCursorPos()
 }
 
-func (c *Controller) enterLocked(machine string, at Point) {
+func (c *Controller) enterLocked(machine string, at layout.Point) {
 	p := c.n.peer(machine)
 	if p == nil {
 		return
@@ -376,25 +379,25 @@ func (c *Controller) enterLocked(machine string, at Point) {
 		c.tp.send(msgLeave, nil)
 	}
 	c.target, c.tp, c.pos = machine, p, at
-	p.send(msgEnter, encodePoint(c.world.toLocal(machine, at)))
+	p.send(msgEnter, encodePoint(c.world.ToLocal(machine, at)))
 	c.changed()
 }
 
 func (c *Controller) moveRemoteLocked(dx, dy int32) {
 	cross := c.remoteButtons == 0 || c.opt.switchWhileDragging
-	m, to := c.world.step(c.target, c.pos, dx, dy, cross)
+	m, to := c.world.Step(c.target, c.pos, dx, dy, cross)
 	switch {
 	case m == c.n.selfID:
-		c.leaveLocked(c.world.toLocal(m, to))
+		c.leaveLocked(c.world.ToLocal(m, to))
 	case m != c.target:
 		c.enterLocked(m, to)
 	case to != c.pos:
 		c.pos = to
-		c.tp.send(msgMove, encodePoint(c.world.toLocal(m, to)))
+		c.tp.send(msgMove, encodePoint(c.world.ToLocal(m, to)))
 	}
 }
 
-func (c *Controller) leaveLocked(local Point) {
+func (c *Controller) leaveLocked(local layout.Point) {
 	if c.target == "" {
 		return
 	}

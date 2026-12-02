@@ -30,7 +30,7 @@ build.bat
 sh build.sh
 ```
 
-Output: `dist/Iunctio.exe`. Windows resources (icon, version info, manifest with `requireAdministrator` and per-monitor DPI awareness) live in `rsrc_windows_amd64.syso`; regenerate with:
+Output: `dist/Iunctio.exe`. Windows resources (icon, version info, manifest with `requireAdministrator` and per-monitor DPI awareness) live in `cmd/iunctio/rsrc_windows_amd64.syso`; regenerate with:
 
 ```
 go run tools/winres/main.go
@@ -85,12 +85,15 @@ The key is stretched with PBKDF2-SHA256; each connection derives its own keys wi
 
 | Path | Purpose |
 | --- | --- |
-| `main.go`, `api.go`, `events.go`, `store.go` | Local HTTP server, API, event stream and settings |
-| `crypto.go`, `peer.go`, `discovery.go`, `node.go` | Keys, sessions, framing, discovery and connections |
-| `layout.go`, `control.go` | Screen geometry, walls and input routing |
-| `clipboard.go` | Clipboard and file transfer |
-| `*_windows.go` | Hooks, raw input, injection, cursor, clipboard, tray, autostart and firewall |
-| `platform_other.go` | Stubs for tests on other systems |
+| `cmd/iunctio/` | Entry point: flags, wiring, window lifetime; Windows resources (`rsrc_windows_amd64.syso`) |
+| `internal/app/` | Name and version |
+| `internal/api/` | HTTP routes |
+| `internal/events/` | Event stream hub |
+| `internal/store/` | Settings and known peers |
+| `internal/seal/` | Keys, fingerprints, beacon tags and session sealing |
+| `internal/layout/` | Screen geometry, walls, edge crossing and layout merge |
+| `internal/bridge/` | Node, peers, framing, discovery, input routing, clipboard and file transfer; on Windows the hooks, raw input, injection, cursor, clipboard, tray, autostart and firewall (`*_windows.go`), with stubs for other systems (`platform_other.go`) |
+| `internal/server/` | Local listener, request decoding and JSON responses |
 | `web/` | Embedded interface |
 | `assets/` | Icon sources |
 | `tools/winres/` | Windows resource generator |

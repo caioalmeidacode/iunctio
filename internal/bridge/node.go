@@ -1,4 +1,4 @@
-package main
+package bridge
 
 import (
 	"encoding/json"
@@ -8,6 +8,12 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"iunctio/internal/app"
+	"iunctio/internal/events"
+	"iunctio/internal/layout"
+	"iunctio/internal/seal"
+	"iunctio/internal/store"
 )
 
 type Sighting struct {
@@ -19,28 +25,28 @@ type Sighting struct {
 }
 
 type Node struct {
-	store     *Store
+	Store     *store.Store
 	selfID    string
-	ctl       *Controller
+	Ctl       *Controller
 	clip      *Clipboard
 	mu        sync.Mutex
 	peers     map[string]*Peer
 	sightings map[string]*Sighting
 	dialing   map[string]bool
 	failures  map[string]string
-	monitors  []Monitor
+	monitors  []layout.Monitor
 	master    []byte
 	warned    map[string]bool
 }
 
-func newNode(st *Store) *Node {
+func NewNode(st *store.Store) *Node {
 	s := st.Get()
 	n := &Node{
-		store: st, selfID: s.MachineID, peers: map[string]*Peer{}, sightings: map[string]*Sighting{},
+		Store: st, selfID: s.MachineID, peers: map[string]*Peer{}, sightings: map[string]*Sighting{},
 		dialing: map[string]bool{}, failures: map[string]string{}, warned: map[string]bool{},
 	}
-	n.master = masterKey(s.Key)
-	n.ctl = newController(n)
+	n.master = seal.MasterKey(s.Key)
+	n.Ctl = newController(n)
 	n.clip = newClipboard(n)
 	n.monitors = enumMonitors()
 	n.ensurePosition(n.selfID)
@@ -55,10 +61,10 @@ func (n *Node) Master() []byte {
 }
 
 func (n *Node) hasKey() bool {
-	return len(normalizeKey(n.store.Get().Key)) >= minKeyLength
+	return len(seal.NormalizeKey(n.Store.Get().Key)) >= seal.MinKeyLength
 }
 
-func (n *Node) run() {
+func (n *Node) Run() {
 	go n.listen()
 	go n.discover()
 	go n.dialLoop()
@@ -83,7 +89,7 @@ func (n *Node) listen() {
 	}
 }
 
-func (n *Node) dial(addr string) {
+func (n *Node) Dial(addr string) {
 	n.mu.Lock()
 	if n.dialing[addr] {
 		n.mu.Unlock()
@@ -112,15 +118,15 @@ func (n *Node) setFailure(addr, why string) {
 		n.failures[addr] = why
 	}
 	n.mu.Unlock()
-	n.changed()
+	n.Changed()
 }
 
 func (n *Node) hello() Hello {
-	s := n.store.Get()
+	s := n.Store.Get()
 	n.mu.Lock()
-	mons := append([]Monitor(nil), n.monitors...)
+	mons := append([]layout.Monitor(nil), n.monitors...)
 	n.mu.Unlock()
-	return Hello{ID: n.selfID, Name: s.Name, Version: appVersion, Monitors: mons, Layout: s.Layout}
+	return Hello{ID: n.selfID, Name: s.Name, Version: app.Version, Monitors: mons, Layout: s.Layout}
 }
 
 func (n *Node) establish(c net.Conn, dialer bool) {
@@ -139,7 +145,7 @@ func (n *Node) establish(c net.Conn, dialer bool) {
 		c.Close()
 		if err == errWrongKey {
 			n.setFailure(addr, "chave de segurança diferente")
-			n.warnWrongKey(hostOf(addr), "")
+			n.warnWrongKey(HostOf(addr), "")
 		} else if dialer && err != errSelf {
 			n.setFailure(addr, "falha no handshake")
 		}
@@ -171,14 +177,14 @@ func (n *Node) register(p *Peer) bool {
 	n.peers[p.id] = p
 	n.mu.Unlock()
 	if old != nil {
-		n.ctl.peerGone(p.id)
+		n.Ctl.peerGone(p.id)
 		n.clip.peerGone(p.id)
 	}
-	host := hostOf(p.addr)
-	n.store.Update(func(s *Settings) {
+	host := HostOf(p.addr)
+	n.Store.Update(func(s *store.Settings) {
 		kp := s.Peers[p.id]
 		if kp == nil {
-			kp = &KnownPeer{ID: p.id}
+			kp = &store.KnownPeer{ID: p.id}
 			s.Peers[p.id] = kp
 		}
 		kp.Name = p.Name()
@@ -188,7 +194,7 @@ func (n *Node) register(p *Peer) bool {
 	})
 	n.ensurePosition(p.id)
 	n.rebuild()
-	n.changed()
+	n.Changed()
 	return true
 }
 
@@ -203,15 +209,15 @@ func (n *Node) unregister(p *Peer) {
 	if !current {
 		return
 	}
-	n.store.Update(func(s *Settings) {
+	n.Store.Update(func(s *store.Settings) {
 		if kp := s.Peers[p.id]; kp != nil {
 			kp.LastSeen = time.Now().Unix()
 		}
 	})
-	n.ctl.peerGone(p.id)
+	n.Ctl.peerGone(p.id)
 	n.clip.peerGone(p.id)
 	n.rebuild()
-	n.changed()
+	n.Changed()
 }
 
 func (n *Node) peer(id string) *Peer {
@@ -261,30 +267,30 @@ func (n *Node) dialKnown() {
 	if !n.hasKey() {
 		return
 	}
-	s := n.store.Get()
+	s := n.Store.Get()
 	for id, kp := range s.Peers {
 		if kp.Addr != "" && n.peer(id) == nil {
-			go n.dial(kp.Addr)
+			go n.Dial(kp.Addr)
 		}
 	}
 	for _, addr := range s.Manual {
 		if !n.connectedTo(addr) {
-			go n.dial(withPort(addr))
+			go n.Dial(WithPort(addr))
 		}
 	}
 }
 
 func (n *Node) connectedTo(addr string) bool {
-	host := hostOf(withPort(addr))
+	host := HostOf(WithPort(addr))
 	for _, p := range n.online() {
-		if hostOf(p.addr) == host {
+		if HostOf(p.addr) == host {
 			return true
 		}
 	}
 	return false
 }
 
-func (n *Node) reconnectAll() {
+func (n *Node) ReconnectAll() {
 	for _, p := range n.online() {
 		p.close()
 	}
@@ -307,10 +313,10 @@ func (n *Node) onBeacon(id, name, ip string, port int, valid bool) {
 	if !valid {
 		n.warnWrongKey(ip, name)
 	} else if !connected && n.hasKey() {
-		go n.dial(net.JoinHostPort(ip, strconv.Itoa(port)))
+		go n.Dial(net.JoinHostPort(ip, strconv.Itoa(port)))
 	}
 	if fresh {
-		n.changed()
+		n.Changed()
 	}
 }
 
@@ -329,66 +335,66 @@ func (n *Node) warnWrongKey(ip, name string) {
 	notify("Chave de segurança diferente", who+" usa outra chave. Use a mesma chave nas duas máquinas.")
 }
 
-func (n *Node) setKey(k string) {
-	n.store.Update(func(s *Settings) { s.Key = formatKey(k) })
+func (n *Node) SetKey(k string) {
+	n.Store.Update(func(s *store.Settings) { s.Key = seal.FormatKey(k) })
 	n.mu.Lock()
-	n.master = masterKey(k)
+	n.master = seal.MasterKey(k)
 	n.warned = map[string]bool{}
 	n.failures = map[string]string{}
 	n.mu.Unlock()
-	go n.reconnectAll()
-	n.changed()
+	go n.ReconnectAll()
+	n.Changed()
 }
 
-func (n *Node) setMonitors(m []Monitor) {
+func (n *Node) setMonitors(m []layout.Monitor) {
 	n.mu.Lock()
 	n.monitors = m
 	n.mu.Unlock()
 	n.broadcastJSON(msgMonitors, m)
 	n.rebuild()
-	n.changed()
+	n.Changed()
 }
 
 func (n *Node) ensurePosition(id string) {
-	s := n.store.Get()
+	s := n.Store.Get()
 	if _, ok := s.Layout.Positions[id]; ok {
 		return
 	}
 	mons := n.allMonitors(s)
-	n.store.Update(func(s *Settings) {
+	n.Store.Update(func(s *store.Settings) {
 		if _, ok := s.Layout.Positions[id]; ok {
 			return
 		}
-		s.Layout.Positions[id] = placeBeside(s.Layout, mons, id)
+		s.Layout.Positions[id] = layout.PlaceBeside(s.Layout, mons, id)
 		if id != n.selfID {
 			s.Layout.Version = time.Now().UnixMilli()
 			s.Layout.Author = n.selfID
 		}
 	})
 	if id != n.selfID {
-		n.broadcastJSON(msgLayout, n.store.Get().Layout)
+		n.broadcastJSON(msgLayout, n.Store.Get().Layout)
 	}
 }
 
-func (n *Node) adoptLayout(l Layout) {
+func (n *Node) adoptLayout(l layout.Layout) {
 	if l.Positions == nil {
 		return
 	}
 	changed := false
-	n.store.Update(func(s *Settings) {
-		if l.newerThan(s.Layout) {
-			s.Layout = mergeLayouts(l, s.Layout)
+	n.Store.Update(func(s *store.Settings) {
+		if l.NewerThan(s.Layout) {
+			s.Layout = layout.MergeLayouts(l, s.Layout)
 			changed = true
 		}
 	})
 	if changed {
 		n.rebuild()
-		n.changed()
+		n.Changed()
 	}
 }
 
-func (n *Node) setLayout(pos map[string]Point) Layout {
-	l := n.store.Update(func(s *Settings) {
+func (n *Node) SetLayout(pos map[string]layout.Point) layout.Layout {
+	l := n.Store.Update(func(s *store.Settings) {
 		for id, p := range pos {
 			s.Layout.Positions[id] = p
 		}
@@ -397,21 +403,21 @@ func (n *Node) setLayout(pos map[string]Point) Layout {
 	}).Layout
 	n.broadcastJSON(msgLayout, l)
 	n.rebuild()
-	n.changed()
+	n.Changed()
 	return l
 }
 
-func (n *Node) forget(id string) {
+func (n *Node) Forget(id string) {
 	if p := n.peer(id); p != nil {
 		p.send(msgBye, nil)
 		time.AfterFunc(200*time.Millisecond, p.close)
 	}
-	n.store.Update(func(s *Settings) {
+	n.Store.Update(func(s *store.Settings) {
 		if kp := s.Peers[id]; kp != nil {
-			host := hostOf(kp.Addr)
+			host := HostOf(kp.Addr)
 			kept := s.Manual[:0]
 			for _, m := range s.Manual {
-				if hostOf(withPort(m)) != host {
+				if HostOf(WithPort(m)) != host {
 					kept = append(kept, m)
 				}
 			}
@@ -421,13 +427,13 @@ func (n *Node) forget(id string) {
 		delete(s.Layout.Positions, id)
 	})
 	n.rebuild()
-	n.changed()
+	n.Changed()
 }
 
-func (n *Node) allMonitors(s Settings) map[string][]Monitor {
-	mons := map[string][]Monitor{}
+func (n *Node) allMonitors(s store.Settings) map[string][]layout.Monitor {
+	mons := map[string][]layout.Monitor{}
 	n.mu.Lock()
-	mons[n.selfID] = append([]Monitor(nil), n.monitors...)
+	mons[n.selfID] = append([]layout.Monitor(nil), n.monitors...)
 	n.mu.Unlock()
 	for id, kp := range s.Peers {
 		mons[id] = kp.Monitors
@@ -439,43 +445,43 @@ func (n *Node) allMonitors(s Settings) map[string][]Monitor {
 }
 
 func (n *Node) rebuild() {
-	s := n.store.Get()
-	mons := map[string][]Monitor{}
+	s := n.Store.Get()
+	mons := map[string][]layout.Monitor{}
 	n.mu.Lock()
-	mons[n.selfID] = append([]Monitor(nil), n.monitors...)
+	mons[n.selfID] = append([]layout.Monitor(nil), n.monitors...)
 	n.mu.Unlock()
 	for _, p := range n.online() {
 		mons[p.id] = p.Monitors()
 	}
-	n.ctl.setWorld(buildWorld(n.selfID, s.Layout, mons))
+	n.Ctl.setWorld(layout.BuildWorld(n.selfID, s.Layout, mons))
 }
 
 func (n *Node) handle(p *Peer, typ byte, b []byte) {
 	switch typ {
 	case msgMonitors:
-		var m []Monitor
+		var m []layout.Monitor
 		if json.Unmarshal(b, &m) == nil {
 			p.setMonitors(m)
-			n.store.Update(func(s *Settings) {
+			n.Store.Update(func(s *store.Settings) {
 				if kp := s.Peers[p.id]; kp != nil {
 					kp.Monitors = m
 				}
 			})
 			n.rebuild()
-			n.changed()
+			n.Changed()
 		}
 	case msgLayout:
-		var l Layout
+		var l layout.Layout
 		if json.Unmarshal(b, &l) == nil {
 			n.adoptLayout(l)
 		}
 	case msgEnter, msgMove, msgButton, msgWheel, msgKey, msgLeave, msgTakeover:
-		n.ctl.remote(p, typ, b)
+		n.Ctl.remote(p, typ, b)
 	case msgLock:
-		n.ctl.returnLocal()
+		n.Ctl.returnLocal()
 		lockWorkstation()
 	case msgAwake:
-		if n.store.Get().KeepAwake {
+		if n.Store.Get().KeepAwake {
 			keepAwake()
 		}
 	case msgStreamStart, msgStreamData, msgStreamEnd, msgFilesOffer, msgFilesRequest:
@@ -487,27 +493,27 @@ func (n *Node) awakeLoop() {
 	t := time.NewTicker(45 * time.Second)
 	defer t.Stop()
 	for range t.C {
-		if n.store.Get().KeepAwake && n.ctl.activeSince(60*time.Second) {
+		if n.Store.Get().KeepAwake && n.Ctl.activeSince(60*time.Second) {
 			n.broadcast(msgAwake, nil)
 		}
 	}
 }
 
-func (n *Node) shutdown() {
-	n.ctl.returnLocal()
+func (n *Node) Shutdown() {
+	n.Ctl.returnLocal()
 	for _, p := range n.online() {
 		p.send(msgBye, nil)
 	}
 	time.Sleep(150 * time.Millisecond)
 }
 
-func (n *Node) changed() {
+func (n *Node) Changed() {
 	updateTray(n.trayText())
-	hub.EmitSoon("state", func() any { return n.State() })
+	events.Default.EmitSoon("state", func() any { return n.State() })
 }
 
 func (n *Node) trayText() string {
-	s := n.store.Get()
+	s := n.Store.Get()
 	names := []string{}
 	for _, p := range n.online() {
 		names = append(names, p.Name())
@@ -530,7 +536,7 @@ func (n *Node) trayText() string {
 	}
 }
 
-func hostOf(addr string) string {
+func HostOf(addr string) string {
 	h, _, err := net.SplitHostPort(addr)
 	if err != nil {
 		return addr
@@ -538,7 +544,7 @@ func hostOf(addr string) string {
 	return h
 }
 
-func withPort(addr string) string {
+func WithPort(addr string) string {
 	if _, _, err := net.SplitHostPort(addr); err == nil {
 		return addr
 	}

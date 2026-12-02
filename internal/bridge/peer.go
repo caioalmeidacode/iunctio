@@ -1,4 +1,4 @@
-package main
+package bridge
 
 import (
 	"bytes"
@@ -12,6 +12,9 @@ import (
 	"net"
 	"sync"
 	"time"
+
+	"iunctio/internal/layout"
+	"iunctio/internal/seal"
 )
 
 const (
@@ -53,11 +56,11 @@ var (
 )
 
 type Hello struct {
-	ID       string    `json:"id"`
-	Name     string    `json:"name"`
-	Version  string    `json:"version"`
-	Monitors []Monitor `json:"monitors"`
-	Layout   Layout    `json:"layout"`
+	ID       string           `json:"id"`
+	Name     string           `json:"name"`
+	Version  string           `json:"version"`
+	Monitors []layout.Monitor `json:"monitors"`
+	Layout   layout.Layout    `json:"layout"`
 }
 
 type Peer struct {
@@ -66,7 +69,7 @@ type Peer struct {
 	addr     string
 	dialer   bool
 	conn     net.Conn
-	tx, rx   *sealer
+	tx, rx   *seal.Sealer
 	hi, lo   chan []byte
 	done     chan struct{}
 	once     sync.Once
@@ -74,7 +77,7 @@ type Peer struct {
 	mu       sync.Mutex
 	name     string
 	version  string
-	monitors []Monitor
+	monitors []layout.Monitor
 	rtt      time.Duration
 }
 
@@ -95,14 +98,14 @@ func readRaw(r io.Reader) ([]byte, error) {
 	}
 	n := binary.BigEndian.Uint32(hdr[:])
 	if n == 0 || n > maxFrame+64 {
-		return nil, errBadFrame
+		return nil, seal.ErrBadFrame
 	}
 	b := make([]byte, n)
 	_, err := io.ReadFull(r, b)
 	return b, err
 }
 
-func handshake(conn net.Conn, dialer bool, master []byte, selfID string, hello Hello) (Hello, *sealer, *sealer, error) {
+func handshake(conn net.Conn, dialer bool, master []byte, selfID string, hello Hello) (Hello, *seal.Sealer, *seal.Sealer, error) {
 	conn.SetDeadline(time.Now().Add(handshakeLimit))
 	defer conn.SetDeadline(time.Time{})
 	idBytes, err := hex.DecodeString(selfID)
@@ -120,7 +123,7 @@ func handshake(conn net.Conn, dialer bool, master []byte, selfID string, hello H
 		return Hello{}, nil, nil, err
 	}
 	if string(theirs[:len(protocolMagic)]) != protocolMagic {
-		return Hello{}, nil, nil, errBadFrame
+		return Hello{}, nil, nil, seal.ErrBadFrame
 	}
 	theirSalt := theirs[len(protocolMagic) : len(protocolMagic)+32]
 	theirID := hex.EncodeToString(theirs[len(protocolMagic)+32:])
@@ -131,27 +134,27 @@ func handshake(conn net.Conn, dialer bool, master []byte, selfID string, hello H
 	if !dialer {
 		dSalt, lSalt = theirSalt, salt
 	}
-	tx, rx := sessionSealers(master, dSalt, lSalt, dialer)
+	tx, rx := seal.SessionSealers(master, dSalt, lSalt, dialer)
 	body, _ := json.Marshal(hello)
-	if err := writeRaw(conn, tx.seal(append([]byte{msgHello}, body...))); err != nil {
+	if err := writeRaw(conn, tx.Seal(append([]byte{msgHello}, body...))); err != nil {
 		return Hello{}, nil, nil, err
 	}
 	raw, err := readRaw(conn)
 	if err != nil {
 		return Hello{}, nil, nil, err
 	}
-	plain, err := rx.open(raw)
+	plain, err := rx.Open(raw)
 	if err != nil {
 		return Hello{}, nil, nil, errWrongKey
 	}
 	var h Hello
 	if plain[0] != msgHello || json.Unmarshal(plain[1:], &h) != nil || h.ID != theirID {
-		return Hello{}, nil, nil, errBadFrame
+		return Hello{}, nil, nil, seal.ErrBadFrame
 	}
 	return h, tx, rx, nil
 }
 
-func newPeer(n *Node, conn net.Conn, dialer bool, h Hello, tx, rx *sealer) *Peer {
+func newPeer(n *Node, conn net.Conn, dialer bool, h Hello, tx, rx *seal.Sealer) *Peer {
 	return &Peer{
 		node: n, id: h.ID, addr: conn.RemoteAddr().String(), dialer: dialer, conn: conn,
 		tx: tx, rx: rx, hi: make(chan []byte, 4096), lo: make(chan []byte, 8), done: make(chan struct{}),
@@ -211,7 +214,7 @@ func (p *Peer) writeLoop() {
 	w := &bytes.Buffer{}
 	write := func(f []byte) bool {
 		w.Reset()
-		writeRaw(w, p.tx.seal(f))
+		writeRaw(w, p.tx.Seal(f))
 		p.conn.SetWriteDeadline(time.Now().Add(idleTimeout))
 		_, err := p.conn.Write(w.Bytes())
 		return err == nil
@@ -262,7 +265,7 @@ func (p *Peer) readLoop() {
 		if err != nil {
 			return
 		}
-		plain, err := p.rx.open(raw)
+		plain, err := p.rx.Open(raw)
 		if err != nil || len(plain) == 0 {
 			return
 		}
@@ -284,13 +287,13 @@ func (p *Peer) readLoop() {
 	}
 }
 
-func (p *Peer) Monitors() []Monitor {
+func (p *Peer) Monitors() []layout.Monitor {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return append([]Monitor(nil), p.monitors...)
+	return append([]layout.Monitor(nil), p.monitors...)
 }
 
-func (p *Peer) setMonitors(m []Monitor) {
+func (p *Peer) setMonitors(m []layout.Monitor) {
 	p.mu.Lock()
 	p.monitors = m
 	p.mu.Unlock()
@@ -308,16 +311,16 @@ func (p *Peer) RTT() time.Duration {
 	return p.rtt
 }
 
-func encodePoint(p Point) []byte {
+func encodePoint(p layout.Point) []byte {
 	b := make([]byte, 8)
 	binary.LittleEndian.PutUint32(b, uint32(p.X))
 	binary.LittleEndian.PutUint32(b[4:], uint32(p.Y))
 	return b
 }
 
-func decodePoint(b []byte) (Point, bool) {
+func decodePoint(b []byte) (layout.Point, bool) {
 	if len(b) < 8 {
-		return Point{}, false
+		return layout.Point{}, false
 	}
-	return Point{int32(binary.LittleEndian.Uint32(b)), int32(binary.LittleEndian.Uint32(b[4:]))}, true
+	return layout.Point{X: int32(binary.LittleEndian.Uint32(b)), Y: int32(binary.LittleEndian.Uint32(b[4:]))}, true
 }

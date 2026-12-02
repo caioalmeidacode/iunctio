@@ -1,6 +1,6 @@
 //go:build windows
 
-package main
+package bridge
 
 import (
 	"os"
@@ -36,7 +36,7 @@ var (
 	findMu          sync.Mutex
 )
 
-func acquireSingleInstance() bool {
+func AcquireSingleInstance() bool {
 	h, _, err := procCreateMutexW.Call(0, 0, ptr(utf16Ptr(`Local\IunctioAgent`)))
 	if h == 0 {
 		return true
@@ -45,7 +45,7 @@ func acquireSingleInstance() bool {
 	return err != syscall.Errno(errorAlreadyExists)
 }
 
-func prepareProcess() {
+func PrepareProcess() {
 	procSetProcessDpiAwarenessContext.Call(^uintptr(3))
 	cur, _, _ := procGetCurrentProcess.Call()
 	procSetPriorityClass.Call(cur, highPriorityClass)
@@ -137,7 +137,7 @@ func quoteArg(s string) string {
 	return `"` + strings.ReplaceAll(s, `"`, `\"`) + `"`
 }
 
-func openWindow(root, url string) {
+func OpenWindow(root, url string) {
 	if focusExisting() {
 		return
 	}
@@ -220,7 +220,7 @@ func fixWindowIcons() {
 	}
 }
 
-func fatal(msg string) {
+func Fatal(msg string) {
 	procMessageBoxW.Call(0, ptr(utf16Ptr(msg)), ptr(utf16Ptr("Iunctio")), 0x10)
 	os.Exit(1)
 }
