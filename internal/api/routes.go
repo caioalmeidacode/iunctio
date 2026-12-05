@@ -8,12 +8,12 @@ import (
 	"strings"
 	"time"
 
-	"iunctio/internal/bridge"
-	"iunctio/internal/events"
-	"iunctio/internal/layout"
-	"iunctio/internal/seal"
-	"iunctio/internal/server"
-	"iunctio/internal/store"
+	"nemesis/internal/bridge"
+	"nemesis/internal/events"
+	"nemesis/internal/layout"
+	"nemesis/internal/seal"
+	"nemesis/internal/server"
+	"nemesis/internal/store"
 )
 
 type optionsPatch struct {
@@ -45,7 +45,7 @@ func cleanName(s string) string {
 func Register(mux *http.ServeMux, n *bridge.Node, token string) {
 	auth := func(h http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
-			if r.Header.Get("X-Iunctio") != token && r.URL.Query().Get("t") != token {
+			if r.Header.Get("X-Nemesis") != token && r.URL.Query().Get("t") != token {
 				server.WriteError(w, 403, "não autorizado")
 				return
 			}
@@ -54,7 +54,7 @@ func Register(mux *http.ServeMux, n *bridge.Node, token string) {
 	}
 	state := func(w http.ResponseWriter) { server.WriteJSON(w, n.State()) }
 
-	mux.HandleFunc("GET /api/ping", func(w http.ResponseWriter, r *http.Request) { server.WriteJSON(w, map[string]string{"app": "iunctio"}) })
+	mux.HandleFunc("GET /api/ping", func(w http.ResponseWriter, r *http.Request) { server.WriteJSON(w, map[string]string{"app": "nemesis"}) })
 
 	mux.HandleFunc("GET /api/state", auth(func(w http.ResponseWriter, r *http.Request) { state(w) }))
 

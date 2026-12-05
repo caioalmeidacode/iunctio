@@ -13,14 +13,14 @@ import (
 	"sync"
 	"time"
 
-	"iunctio/internal/layout"
-	"iunctio/internal/seal"
+	"nemesis/internal/layout"
+	"nemesis/internal/seal"
 )
 
 const (
 	tcpPort        = 47630
 	udpPort        = 47631
-	protocolMagic  = "IUNCTIO\x01"
+	protocolMagic  = "NEMESIS\x01"
 	maxFrame       = 1 << 20
 	idleTimeout    = 9 * time.Second
 	pingInterval   = 2 * time.Second
@@ -60,7 +60,6 @@ var (
 type Hello struct {
 	ID       string           `json:"id"`
 	Name     string           `json:"name"`
-	Version  string           `json:"version"`
 	Monitors []layout.Monitor `json:"monitors"`
 	Layout   layout.Layout    `json:"layout"`
 }
@@ -78,7 +77,6 @@ type Peer struct {
 	since    time.Time
 	mu       sync.Mutex
 	name     string
-	version  string
 	monitors []layout.Monitor
 	rtt      time.Duration
 }
@@ -160,7 +158,7 @@ func newPeer(n *Node, conn net.Conn, dialer bool, h Hello, tx, rx *seal.Sealer) 
 	return &Peer{
 		node: n, id: h.ID, addr: conn.RemoteAddr().String(), dialer: dialer, conn: conn,
 		tx: tx, rx: rx, hi: make(chan []byte, 4096), lo: make(chan []byte, 8), done: make(chan struct{}),
-		since: time.Now(), name: h.Name, version: h.Version, monitors: h.Monitors,
+		since: time.Now(), name: h.Name, monitors: h.Monitors,
 	}
 }
 

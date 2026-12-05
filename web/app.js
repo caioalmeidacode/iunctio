@@ -6,7 +6,7 @@ sessionStorage.setItem("iu_t", TOKEN);
 if (qs.has("t")) history.replaceState(null, "", "/");
 
 async function api(method, path, body) {
-  const opt = { method, headers: { "X-Iunctio": TOKEN } };
+  const opt = { method, headers: { "X-Nemesis": TOKEN } };
   if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers["Content-Type"] = "application/json"; }
   const r = await fetch(path, opt);
   let data = null;
@@ -82,7 +82,7 @@ function renderSidebar() {
   const sb = $("#sidebar");
   if (!$(".brand", sb)) {
     sb.innerHTML = `
-      <div class="brand"><canvas id="logo"></canvas><div><div class="word">Iunctio</div><div class="ver mono" id="ver"></div></div></div>
+      <div class="brand"><canvas id="logo"></canvas><div class="word">Nemesis</div></div>
       <nav class="nav" id="nav"></nav>
       <div class="nav-label">Máquinas</div>
       <div class="side-list" id="side-list"></div>
@@ -90,7 +90,6 @@ function renderSidebar() {
     Junction.attach($("#logo"), { line: 1.1 });
   }
   const st = S.st;
-  $("#ver").textContent = "v" + st.version;
   const navs = [["layout", "Layout", "layout"], ["machines", "Máquinas", "machines"], ["settings", "Ajustes", "settings"]];
   $("#nav").innerHTML = navs.map(([v, l, ic]) => `<button class="nav-item ${S.view === v ? "active" : ""}" data-nav="${v}">${svg(ic)}<span>${l}</span></button>`).join("");
   $$("#nav [data-nav]").forEach(b => b.onclick = () => go(b.dataset.nav));
@@ -113,7 +112,7 @@ function go(view) {
 
 function signature() {
   const st = S.st;
-  const peers = st.peers.map(p => [p.id, p.name, p.online, p.addr, p.monitors, p.version, p.lastSeen]);
+  const peers = st.peers.map(p => [p.id, p.name, p.online, p.addr, p.monitors, p.lastSeen]);
   return JSON.stringify([S.view, st.self, st.key, st.options, st.manual, peers, st.sightings, st.failures, st.layout, st.control, st.admin, st.autostartActive, st.exe]);
 }
 
@@ -198,7 +197,7 @@ function layoutHTML() {
       </div>
     </div>
     ${lonely.map(m => `<div class="warn-line">${svg("alert")}<div><b>${esc(m.name)}</b> não encosta em nenhuma outra tela, então o mouse não chega até ela. Arraste até as bordas se tocarem.</div></div>`).join("")}
-    ${peers === 0 ? `<div class="warn-line">${svg("wifi")}<div>Nenhuma outra máquina ainda. Instale o Iunctio na outra máquina com a mesma chave de segurança (Ajustes → Chave de segurança) e ela aparece aqui.</div></div>` : ""}
+    ${peers === 0 ? `<div class="warn-line">${svg("wifi")}<div>Nenhuma outra máquina ainda. Instale o Nemesis na outra máquina com a mesma chave de segurança (Ajustes → Chave de segurança) e ela aparece aqui.</div></div>` : ""}
     <div class="tips">
       <div class="tip" style="--i:0"><b>${svg("wall")}Paredes de verdade</b>As bordas sem vizinho seguram o mouse. Nada de atravessar o notebook e voltar pelo outro lado.</div>
       <div class="tip" style="--i:1"><b>${svg("clipboard")}Copiar e colar</b>Texto, imagens e arquivos copiados numa máquina ficam prontos para colar na outra.</div>
@@ -313,7 +312,7 @@ function peerHTML(p, i) {
   return `<div class="peer ${p.online ? "" : "off"}" style="--i:${i}">
     <span class="ico">${svg("machines")}</span>
     <div style="min-width:0"><div class="pn">${esc(p.name)}${fkey(p.id) ? `<kbd>Ctrl+Alt+${fkey(p.id)}</kbd>` : ""}</div>
-      <div class="pd">${status}<span class="mono">${esc(p.addr || "")}</span>${mons ? `<span>${mons}</span>` : ""}${p.version ? `<span>v${esc(p.version)}</span>` : ""}</div></div>
+      <div class="pd">${status}<span class="mono">${esc(p.addr || "")}</span>${mons ? `<span>${mons}</span>` : ""}</div></div>
     <button class="btn sm ghost danger" data-forget="${p.id}">${svg("trash")}Esquecer</button>
   </div>`;
 }
@@ -336,7 +335,7 @@ function machinesHTML() {
         <h3>${svg("machines")}Conhecidas</h3>
         <div class="desc">Esquecer remove a máquina do layout. Ela volta se ainda tiver a mesma chave.</div>
         ${st.peers.length ? `<div class="peers">${st.peers.map(peerHTML).join("")}</div>` :
-          `<div class="empty"><canvas id="empty-cv"></canvas><h3>Procurando outras máquinas…</h3><p>Abra o Iunctio na outra máquina, escolha <b>Já tenho uma chave</b> e digite a mesma chave de segurança desta.</p></div>`}
+          `<div class="empty"><canvas id="empty-cv"></canvas><h3>Procurando outras máquinas…</h3><p>Abra o Nemesis na outra máquina, escolha <b>Já tenho uma chave</b> e digite a mesma chave de segurança desta.</p></div>`}
         ${wrong.map(s => `<div class="warn-line">${svg("alert")}<div><b>${esc(s.name || s.addr)}</b> <span class="mono">${esc(s.addr)}</span> está com outra chave de segurança. Use a mesma chave nas duas.</div></div>`).join("")}
       </div>
       <div class="section" style="--i:2">
@@ -407,11 +406,11 @@ function settingsHTML() {
       </div>
       <div class="section" style="--i:3">
         <h3>${svg("shield")}Sistema</h3>
-        <div class="desc">O Iunctio roda como administrador para conseguir controlar janelas abertas como administrador, como o Gerenciador de Tarefas.</div>
+        <div class="desc">O Nemesis roda como administrador para conseguir controlar janelas abertas como administrador, como o Gerenciador de Tarefas.</div>
         ${toggleRow("autostart", "Iniciar com o Windows", "Abre como administrador ao entrar no Windows, sem pedir confirmação, e conecta sozinho.", o.autostart)}
         <div class="setting-row"><div><div class="sl">Permissão de administrador</div><div class="sd">Sem ela o Windows bloqueia o mouse e o teclado em janelas abertas como administrador.</div></div>
           <span class="chip ${st.admin ? "solid" : ""}">${st.admin ? "Ativa" : "Ausente"}</span></div>
-        <div class="setting-row"><div><div class="sl">Tarefa de inicialização</div><div class="sd">Aponta para o executável abaixo. Se mover o arquivo, abra o Iunctio uma vez no novo lugar.</div><div class="path">${esc(st.exe)}</div></div>
+        <div class="setting-row"><div><div class="sl">Tarefa de inicialização</div><div class="sd">Aponta para o executável abaixo. Se mover o arquivo, abra o Nemesis uma vez no novo lugar.</div><div class="path">${esc(st.exe)}</div></div>
           <span class="chip ${st.autostartActive ? "solid" : ""}">${st.autostartActive ? "Registrada" : "Não registrada"}</span></div>
       </div>
       <div class="section" style="--i:4">
@@ -469,7 +468,7 @@ function showOnboarding() {
   ob.id = "onboard";
   ob.innerHTML = `<canvas class="ob-cv"></canvas>
     <div class="ob-card">
-      <div class="ob-brand"><canvas class="ob-logo"></canvas><span class="pixel">IUNCTIO</span></div>
+      <div class="ob-brand"><canvas class="ob-logo"></canvas><span class="pixel">NEMESIS</span></div>
       <h1>Um teclado, um mouse, todas as máquinas.</h1>
       <p class="muted">Dê um nome a esta máquina e escolha a chave de segurança. Todas as máquinas precisam da mesma chave.</p>
       <div class="ob-form">
@@ -496,7 +495,7 @@ function showOnboarding() {
     } else {
       keyIn.value = ""; keyIn.readOnly = false; keyIn.focus();
       $("#ob-key-label", ob).textContent = "Chave de segurança da outra máquina";
-      $("#ob-hint", ob).textContent = "Está em Ajustes → Chave de segurança na máquina que já usa o Iunctio.";
+      $("#ob-hint", ob).textContent = "Está em Ajustes → Chave de segurança na máquina que já usa o Nemesis.";
       $("#ob-copy", ob).style.display = "none";
     }
   };
@@ -537,7 +536,7 @@ function connectEvents() {
     if (!$(".offline-bar")) {
       const bar = document.createElement("div");
       bar.className = "offline-bar";
-      bar.textContent = "O Iunctio não está respondendo. Abra-o de novo pelo ícone da bandeja.";
+      bar.textContent = "O Nemesis não está respondendo. Abra-o de novo pelo ícone da bandeja.";
       document.body.appendChild(bar);
     }
   };

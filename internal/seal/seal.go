@@ -70,7 +70,7 @@ func MasterKey(key string) []byte {
 	if masterCache.val != nil && masterCache.key == n {
 		return masterCache.val
 	}
-	v, err := pbkdf2.Key(sha256.New, n, []byte("iunctio/v1/master"), keyIterations, 32)
+	v, err := pbkdf2.Key(sha256.New, n, []byte("nemesis/v1/master"), keyIterations, 32)
 	if err != nil {
 		panic(err)
 	}
@@ -80,7 +80,7 @@ func MasterKey(key string) []byte {
 
 func KeyFingerprint(master []byte) string {
 	m := hmac.New(sha256.New, master)
-	m.Write([]byte("iunctio/v1/fingerprint"))
+	m.Write([]byte("nemesis/v1/fingerprint"))
 	s := m.Sum(nil)
 	const hex = "0123456789ABCDEF"
 	out := make([]byte, 0, 9)
@@ -95,7 +95,7 @@ func KeyFingerprint(master []byte) string {
 
 func BeaconTag(master, data []byte) []byte {
 	m := hmac.New(sha256.New, master)
-	m.Write([]byte("iunctio/v1/beacon"))
+	m.Write([]byte("nemesis/v1/beacon"))
 	m.Write(data)
 	return m.Sum(nil)[:16]
 }
@@ -138,7 +138,7 @@ func (s *Sealer) Open(sealed []byte) ([]byte, error) {
 
 func SessionSealers(master, dialerSalt, listenerSalt []byte, dialer bool) (tx, rx *Sealer) {
 	salt := append(append([]byte{}, dialerSalt...), listenerSalt...)
-	keys, err := hkdf.Key(sha256.New, master, salt, "iunctio/v1/session", 64)
+	keys, err := hkdf.Key(sha256.New, master, salt, "nemesis/v1/session", 64)
 	if err != nil {
 		panic(err)
 	}

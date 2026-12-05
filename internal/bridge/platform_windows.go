@@ -24,7 +24,7 @@ const (
 	securityImpersonation    = 2
 	tokenPrimary             = 1
 	createUnicodeEnvironment = 0x00000400
-	windowTitle              = "Iunctio"
+	windowTitle              = "Nemesis"
 	browserClass             = "Chrome_WidgetWin_1"
 )
 
@@ -36,7 +36,7 @@ var (
 )
 
 func AcquireSingleInstance() bool {
-	h, _, err := procCreateMutexW.Call(0, 0, ptr(utf16Ptr(`Local\IunctioAgent`)))
+	h, _, err := procCreateMutexW.Call(0, 0, ptr(utf16Ptr(`Local\NemesisAgent`)))
 	if h == 0 {
 		return true
 	}
@@ -211,6 +211,6 @@ func fixWindowIcons() {
 }
 
 func Fatal(msg string) {
-	procMessageBoxW.Call(0, ptr(utf16Ptr(msg)), ptr(utf16Ptr("Iunctio")), 0x10)
+	procMessageBoxW.Call(0, ptr(utf16Ptr(msg)), ptr(utf16Ptr("Nemesis")), 0x10)
 	os.Exit(1)
 }

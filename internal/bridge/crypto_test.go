@@ -4,7 +4,7 @@ import (
 	"net"
 	"testing"
 
-	"iunctio/internal/seal"
+	"nemesis/internal/seal"
 )
 
 func pipeHandshake(t *testing.T, keyA, keyB string) (error, error) {

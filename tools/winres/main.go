@@ -106,8 +106,8 @@ func iconResources(ico []byte) ([]res, error) {
 
 const manifest = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity type="win32" name="Iunctio" version="1.0.0.0" processorArchitecture="*"/>
-  <description>Iunctio</description>
+  <assemblyIdentity type="win32" name="Nemesis" version="1.0.0.0" processorArchitecture="*"/>
+  <description>Nemesis</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>
@@ -129,7 +129,7 @@ const manifest = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 </assembly>`
 
 func main() {
-	ico, err := os.ReadFile("assets/iunctio.ico")
+	ico, err := os.ReadFile("assets/nemesis.ico")
 	if err != nil {
 		panic(err)
 	}
@@ -138,13 +138,13 @@ func main() {
 		panic(err)
 	}
 	resources = append(resources, res{rtVersion, 1, versionInfo(1, 0, 0, [][2]string{
-		{"CompanyName", "Iunctio"},
-		{"FileDescription", "Iunctio"},
+		{"CompanyName", "Nemesis"},
+		{"FileDescription", "Nemesis"},
 		{"FileVersion", "1.0.0"},
-		{"InternalName", "Iunctio"},
-		{"LegalCopyright", "Iunctio"},
-		{"OriginalFilename", "Iunctio.exe"},
-		{"ProductName", "Iunctio"},
+		{"InternalName", "Nemesis"},
+		{"LegalCopyright", "Nemesis"},
+		{"OriginalFilename", "Nemesis.exe"},
+		{"ProductName", "Nemesis"},
 		{"ProductVersion", "1.0.0"},
 	})})
 	resources = append(resources, res{rtManifest, 1, []byte(manifest)})
@@ -268,7 +268,7 @@ func main() {
 	obj.WriteByte(0)
 	le32(&obj, 4)
 
-	if err := os.WriteFile("cmd/iunctio/rsrc_windows_amd64.syso", obj.Bytes(), 0o644); err != nil {
+	if err := os.WriteFile("cmd/nemesis/rsrc_windows_amd64.syso", obj.Bytes(), 0o644); err != nil {
 		panic(err)
 	}
 	fmt.Printf("rsrc_windows_amd64.syso: %d bytes, %d resources\n", obj.Len(), len(leaves))

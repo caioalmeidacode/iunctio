@@ -18,7 +18,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"iunctio/internal/seal"
+	"nemesis/internal/seal"
 )
 
 const (
@@ -235,7 +235,7 @@ func (cb *Clipboard) becameActive() {
 		pf.warned = true
 		cb.mu.Unlock()
 		if warn {
-			notify("Arquivos não transferidos", fmt.Sprintf("%s passa do limite de %d MB definido no Iunctio.", humanBytes(pf.Total), cb.n.Store.Get().FileLimitMB))
+			notify("Arquivos não transferidos", fmt.Sprintf("%s passa do limite de %d MB definido no Nemesis.", humanBytes(pf.Total), cb.n.Store.Get().FileLimitMB))
 		}
 		return
 	}
@@ -339,7 +339,7 @@ func (cb *Clipboard) startStream(p *Peer, h streamHeader) {
 }
 
 func receivedRoot() string {
-	return filepath.Join(os.TempDir(), "Iunctio")
+	return filepath.Join(os.TempDir(), "Nemesis")
 }
 
 func clearReceived(keep string) {

@@ -1,4 +1,4 @@
-# Iunctio
+# Nemesis
 
 One keyboard and mouse for several Windows machines on the same network. The cursor moves between machines through the edges where their screens touch in the layout; every other edge is a wall.
 
@@ -10,7 +10,7 @@ One keyboard and mouse for several Windows machines on the same network. The cur
 | Edges | Crossing only where screens touch; all other edges stop the cursor; no wrap-around |
 | Input | Low-level mouse and keyboard hooks, relative movement, buttons, X buttons, vertical and horizontal wheel; keys sent as scan codes |
 | Games | When a fullscreen or cursor-clipping app hides the cursor, movement is sent as relative deltas and the cursor stays on that machine until the app releases it |
-| Clipboard | Text and images sent on copy; files and folders pulled when the cursor enters the machine, kept in a temporary folder (`%TEMP%\Iunctio`, only the latest transfer) and placed on the clipboard |
+| Clipboard | Text and images sent on copy; files and folders pulled when the cursor enters the machine, kept in a temporary folder (`%TEMP%\Nemesis`, only the latest transfer) and placed on the clipboard |
 | Network | LAN discovery by UDP broadcast, manual IP fallback, automatic reconnection, AES-256-GCM per session |
 | System | Runs elevated, starts at logon through a scheduled task with highest privileges, tray icon, firewall rule |
 
@@ -31,7 +31,7 @@ build.bat
 sh build.sh
 ```
 
-Output: `dist/Iunctio.exe`. Windows resources (icon, version info, manifest with `requireAdministrator` and per-monitor DPI awareness) live in `cmd/iunctio/rsrc_windows_amd64.syso`; regenerate with:
+Output: `dist/Nemesis.exe`. Windows resources (icon, version info, manifest with `requireAdministrator` and per-monitor DPI awareness) live in `cmd/nemesis/rsrc_windows_amd64.syso`; regenerate with:
 
 ```
 go run tools/winres/main.go
@@ -39,11 +39,11 @@ go run tools/winres/main.go
 
 ## Setup
 
-1. Run `Iunctio.exe` on the first machine, choose *Primeira máquina* and copy the generated key.
+1. Run `Nemesis.exe` on the first machine, choose *Primeira máquina* and copy the generated key.
 2. Run it on the other machine, choose *Já tenho uma chave* and type the same key.
 3. Arrange the machines in *Layout*.
 
-The first run registers the `Iunctio` scheduled task (logon trigger, highest privileges, no battery restrictions) and the `Iunctio` inbound firewall rule. Keep the executable in a fixed folder; opening it from a new path updates the task.
+The first run registers the `Nemesis` scheduled task (logon trigger, highest privileges, no battery restrictions) and the `Nemesis` inbound firewall rule. Keep the executable in a fixed folder; opening it from a new path updates the task.
 
 ## Hotkeys
 
@@ -74,7 +74,7 @@ The key is stretched with PBKDF2-SHA256; each connection derives its own keys wi
 
 ## Data
 
-`%APPDATA%\Iunctio`
+`%APPDATA%\Nemesis`
 
 | Path | Content |
 | --- | --- |
@@ -86,8 +86,7 @@ The key is stretched with PBKDF2-SHA256; each connection derives its own keys wi
 
 | Path | Purpose |
 | --- | --- |
-| `cmd/iunctio/` | Entry point: flags, wiring, window lifetime; Windows resources (`rsrc_windows_amd64.syso`) |
-| `internal/app/` | Name and version |
+| `cmd/nemesis/` | Entry point: flags, wiring, window lifetime; Windows resources (`rsrc_windows_amd64.syso`) |
 | `internal/api/` | HTTP routes |
 | `internal/events/` | Event stream hub |
 | `internal/store/` | Settings and known peers |

@@ -16,10 +16,13 @@ import (
 	"sync/atomic"
 	"unicode/utf16"
 
-	"iunctio/internal/store"
+	"nemesis/internal/store"
 )
 
-const taskName = "Iunctio"
+const (
+	taskName   = "Nemesis"
+	legacyName = "Iunctio"
+)
 
 var autostartOn atomic.Bool
 
@@ -41,7 +44,7 @@ func xmlEscape(s string) string {
 func taskXML(exe, account string) string {
 	return `<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>Iunctio: teclado e mouse compartilhados entre computadores</Description></RegistrationInfo>
+  <RegistrationInfo><Description>Nemesis: teclado e mouse compartilhados entre computadores</Description></RegistrationInfo>
   <Triggers>
     <LogonTrigger><Enabled>true</Enabled><UserId>` + xmlEscape(account) + `</UserId></LogonTrigger>
   </Triggers>
@@ -99,7 +102,7 @@ func SetAutostart(on bool) error {
 		return nil
 	}
 	if !isAdmin() {
-		return errors.New("o Iunctio precisa estar aberto como administrador")
+		return errors.New("o Nemesis precisa estar aberto como administrador")
 	}
 	exe, err := os.Executable()
 	if err != nil {
@@ -109,7 +112,7 @@ func SetAutostart(on bool) error {
 	if err != nil {
 		return err
 	}
-	tmp := filepath.Join(os.TempDir(), fmt.Sprintf("iunctio-task-%d.xml", os.Getpid()))
+	tmp := filepath.Join(os.TempDir(), fmt.Sprintf("nemesis-task-%d.xml", os.Getpid()))
 	if err := os.WriteFile(tmp, utf16File(taskXML(exe, u.Username)), 0o600); err != nil {
 		return err
 	}
@@ -143,13 +146,17 @@ func ensureFirewall(st *store.Store, exe string) {
 func IntegrateSystem(st *store.Store) {
 	autostartOn.Store(taskExists())
 	if !isAdmin() {
-		notify("Iunctio sem permissão de administrador", "Abra o Iunctio como administrador para controlar janelas elevadas e iniciar com o Windows.")
+		notify("Nemesis sem permissão de administrador", "Abra o Nemesis como administrador para controlar janelas elevadas e iniciar com o Windows.")
 		return
 	}
 	exe, err := os.Executable()
 	if err != nil {
 		return
 	}
+	if _, err := runHidden("schtasks", "/Query", "/TN", legacyName); err == nil {
+		runHidden("schtasks", "/Delete", "/TN", legacyName, "/F")
+	}
+	runHidden("netsh", "advfirewall", "firewall", "delete", "rule", "name="+legacyName)
 	ensureFirewall(st, exe)
 	if st.Get().Autostart {
 		if err := SetAutostart(true); err != nil {

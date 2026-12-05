@@ -58,7 +58,6 @@ aside.sidebar {
 .brand { display: flex; align-items: center; gap: 11px; padding: 4px 8px 22px; }
 .brand canvas { width: 34px; height: 34px; }
 .brand .word { font-family: "Geist Pixel", monospace; font-size: 17px; letter-spacing: .06em; text-transform: uppercase; }
-.brand .ver { font-size: 10px; color: var(--fg-4); margin-top: 1px; letter-spacing: .02em; }
 
 .nav { display: flex; flex-direction: column; gap: 2px; }
 .nav-item {
@@ -268,7 +267,7 @@ kbd { font-family: "Geist Mono", monospace; font-size: 11px; color: var(--fg-2);
 
 @media (max-width: 1000px) {
   :root { --sidebar: 76px; }
-  .brand .word, .brand .ver, .nav-item span, .nav-label, .side-m .nm, .side-m kbd, .me .an, .me .at { display: none; }
+  .brand .word, .nav-item span, .nav-label, .side-m .nm, .side-m kbd, .me .an, .me .at { display: none; }
   .tips { grid-template-columns: 1fr; }
 }
 .view.quiet, .view.quiet * { animation: none !important; }

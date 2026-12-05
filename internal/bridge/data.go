@@ -12,16 +12,29 @@ type Session struct {
 }
 
 func DataRoot() string {
-	if d := os.Getenv("IUNCTIO_DATA"); d != "" {
+	if d := os.Getenv("NEMESIS_DATA"); d != "" {
 		return d
 	}
 	if runtime.GOOS == "windows" {
 		if ad := os.Getenv("APPDATA"); ad != "" {
-			return filepath.Join(ad, "Iunctio")
+			return filepath.Join(ad, "Nemesis")
 		}
 	}
 	if home, err := os.UserHomeDir(); err == nil {
-		return filepath.Join(home, ".iunctio")
+		return filepath.Join(home, ".nemesis")
 	}
-	return "iunctio-data"
+	return "nemesis-data"
+}
+
+func AdoptLegacyData(root string) {
+	if _, err := os.Stat(root); err == nil {
+		return
+	}
+	old := filepath.Join(filepath.Dir(root), "Iunctio")
+	if runtime.GOOS != "windows" {
+		old = filepath.Join(filepath.Dir(root), ".iunctio")
+	}
+	if st, err := os.Stat(old); err == nil && st.IsDir() {
+		os.Rename(old, root)
+	}
 }

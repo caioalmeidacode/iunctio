@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"iunctio/internal/layout"
-	"iunctio/internal/store"
+	"nemesis/internal/layout"
+	"nemesis/internal/store"
 )
 
 const (

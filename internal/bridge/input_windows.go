@@ -8,7 +8,7 @@ import (
 	"syscall"
 	"unsafe"
 
-	"iunctio/internal/layout"
+	"nemesis/internal/layout"
 )
 
 var systemCursors = []uintptr{32512, 32513, 32514, 32515, 32516, 32642, 32643, 32644, 32645, 32646, 32648, 32649, 32650, 32651, 32671, 32672}

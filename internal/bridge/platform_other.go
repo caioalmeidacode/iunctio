@@ -9,8 +9,8 @@ import (
 	"runtime"
 	"sync"
 
-	"iunctio/internal/layout"
-	"iunctio/internal/store"
+	"nemesis/internal/layout"
+	"nemesis/internal/store"
 )
 
 var cursor struct {
@@ -90,6 +90,6 @@ func Fatal(msg string) {
 }
 
 func RunPlatform(n *Node, open, quit func()) {
-	fmt.Println("Iunctio rodando; a captura de entrada só existe no Windows.")
+	fmt.Println("Nemesis rodando; a captura de entrada só existe no Windows.")
 	select {}
 }

@@ -27,7 +27,7 @@ var (
 	uiCalls   = make(chan func(), 512)
 
 	trayMu      sync.Mutex
-	trayTip     = "Iunctio"
+	trayTip     = "Nemesis"
 	trayAdded   bool
 	taskbarMsg  uintptr
 	ignoreClip  atomic.Uint32
@@ -58,9 +58,9 @@ func RunPlatform(n *Node, open, quit func()) {
 	theNode, openUI, quitApp = n, open, quit
 	go inputThread()
 	runtime.LockOSThread()
-	hwnd := createWindow("IunctioShell", shellProcCB, 0)
+	hwnd := createWindow("NemesisShell", shellProcCB, 0)
 	if hwnd == 0 {
-		Fatal("Não foi possível criar a janela de sistema do Iunctio.")
+		Fatal("Não foi possível criar a janela de sistema do Nemesis.")
 	}
 	shellHwnd.Store(hwnd)
 	taskbarMsg, _, _ = procRegisterWindowMessageW.Call(ptr(utf16Ptr("TaskbarCreated")))
@@ -78,7 +78,7 @@ func createWindow(class string, proc uintptr, parent uintptr) uintptr {
 	wc := wndClassExW{lpfnWndProc: proc, hInstance: moduleHandle(), lpszClassName: utf16Ptr(class)}
 	wc.cbSize = uint32(unsafe.Sizeof(wc))
 	procRegisterClassExW.Call(ptr(&wc))
-	h, _, _ := procCreateWindowExW.Call(0, ptr(utf16Ptr(class)), ptr(utf16Ptr("Iunctio")), 0, 0, 0, 0, 0, parent, 0, moduleHandle(), 0)
+	h, _, _ := procCreateWindowExW.Call(0, ptr(utf16Ptr(class)), ptr(utf16Ptr("Nemesis")), 0, 0, 0, 0, 0, parent, 0, moduleHandle(), 0)
 	return h
 }
 
@@ -96,7 +96,7 @@ func messageLoop() {
 
 func inputThread() {
 	runtime.LockOSThread()
-	hwnd := createWindow("IunctioInput", inputProcCB, hwndMessage)
+	hwnd := createWindow("NemesisInput", inputProcCB, hwndMessage)
 	inputHwnd.Store(hwnd)
 	dev := rawInputDevice{usagePage: 1, usage: 2, flags: ridevInputSink, target: hwnd}
 	procRegisterRawInputDevices.Call(ptr(&dev), 1, unsafe.Sizeof(dev))
@@ -331,7 +331,7 @@ func showTrayMenu(hwnd uintptr) {
 	}
 	defer procDestroyMenu.Call(m)
 	paused := theNode.Store.Get().Paused
-	procAppendMenuW.Call(m, mfString, menuOpen, ptr(utf16Ptr("Abrir Iunctio")))
+	procAppendMenuW.Call(m, mfString, menuOpen, ptr(utf16Ptr("Abrir Nemesis")))
 	procAppendMenuW.Call(m, mfSeparator, 0, 0)
 	pauseFlags := uintptr(mfString)
 	if paused {

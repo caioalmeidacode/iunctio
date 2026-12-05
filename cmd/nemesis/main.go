@@ -12,11 +12,11 @@ import (
 	"strings"
 	"time"
 
-	"iunctio/internal/api"
-	"iunctio/internal/bridge"
-	"iunctio/internal/server"
-	"iunctio/internal/store"
-	"iunctio/web"
+	"nemesis/internal/api"
+	"nemesis/internal/bridge"
+	"nemesis/internal/server"
+	"nemesis/internal/store"
+	"nemesis/web"
 )
 
 func main() {
@@ -24,6 +24,7 @@ func main() {
 	flag.Parse()
 
 	root := bridge.DataRoot()
+	bridge.AdoptLegacyData(root)
 	os.MkdirAll(root, 0o755)
 
 	if !bridge.AcquireSingleInstance() {

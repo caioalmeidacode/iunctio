@@ -9,11 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"iunctio/internal/app"
-	"iunctio/internal/events"
-	"iunctio/internal/layout"
-	"iunctio/internal/seal"
-	"iunctio/internal/store"
+	"nemesis/internal/events"
+	"nemesis/internal/layout"
+	"nemesis/internal/seal"
+	"nemesis/internal/store"
 )
 
 type Sighting struct {
@@ -126,7 +125,7 @@ func (n *Node) hello() Hello {
 	n.mu.Lock()
 	mons := append([]layout.Monitor(nil), n.monitors...)
 	n.mu.Unlock()
-	return Hello{ID: n.selfID, Name: s.Name, Version: app.Version, Monitors: mons, Layout: s.Layout}
+	return Hello{ID: n.selfID, Name: s.Name, Monitors: mons, Layout: s.Layout}
 }
 
 func (n *Node) establish(c net.Conn, dialer bool) {
@@ -521,11 +520,11 @@ func (n *Node) trayText() string {
 	sort.Strings(names)
 	switch {
 	case s.Paused:
-		return "Iunctio — pausado"
+		return "Nemesis — pausado"
 	case len(names) == 0:
-		return "Iunctio — procurando máquinas"
+		return "Nemesis — procurando máquinas"
 	default:
-		t := "Iunctio — conectado a "
+		t := "Nemesis — conectado a "
 		for i, nm := range names {
 			if i > 0 {
 				t += ", "

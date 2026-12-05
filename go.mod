@@ -1,3 +1,3 @@
-module iunctio
+module nemesis
 
 go 1.24

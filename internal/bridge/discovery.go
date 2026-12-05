@@ -8,7 +8,7 @@ import (
 	"net"
 	"time"
 
-	"iunctio/internal/seal"
+	"nemesis/internal/seal"
 )
 
 const beaconMagic = "IUNCBCN\x01"

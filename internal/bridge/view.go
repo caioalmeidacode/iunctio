@@ -6,10 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"iunctio/internal/app"
-	"iunctio/internal/layout"
-	"iunctio/internal/seal"
-	"iunctio/internal/store"
+	"nemesis/internal/layout"
+	"nemesis/internal/seal"
+	"nemesis/internal/store"
 )
 
 type PeerView struct {
@@ -18,7 +17,6 @@ type PeerView struct {
 	Addr     string           `json:"addr"`
 	Online   bool             `json:"online"`
 	RTT      float64          `json:"rtt"`
-	Version  string           `json:"version"`
 	Monitors []layout.Monitor `json:"monitors"`
 	LastSeen int64            `json:"lastSeen"`
 	Since    int64            `json:"since"`
@@ -44,7 +42,6 @@ type OptionsView struct {
 }
 
 type StateView struct {
-	Version     string            `json:"version"`
 	Onboarded   bool              `json:"onboarded"`
 	Self        SelfView          `json:"self"`
 	Key         string            `json:"key"`
@@ -84,7 +81,7 @@ func (n *Node) State() StateView {
 	for id, kp := range s.Peers {
 		v := PeerView{ID: id, Name: kp.Name, Addr: HostOf(kp.Addr), Monitors: kp.Monitors, LastSeen: kp.LastSeen}
 		if p := online[id]; p != nil {
-			v.Online, v.Name, v.Monitors, v.Version = true, p.Name(), p.Monitors(), p.version
+			v.Online, v.Name, v.Monitors = true, p.Name(), p.Monitors()
 			v.Addr = HostOf(p.addr)
 			v.RTT = float64(p.RTT().Microseconds()) / 1000
 			v.Since = p.since.Unix()
@@ -95,7 +92,7 @@ func (n *Node) State() StateView {
 	sort.Slice(sightings, func(i, j int) bool { return sightings[i].Addr < sightings[j].Addr })
 	exe, _ := os.Executable()
 	return StateView{
-		Version: app.Version, Onboarded: s.Onboarded,
+		Onboarded:   s.Onboarded,
 		Self:        SelfView{ID: n.selfID, Name: s.Name, Monitors: mons, IPs: append([]string{}, localIPv4()...)},
 		Key:         s.Key,
 		Fingerprint: seal.KeyFingerprint(n.Master()),
@@ -114,9 +111,9 @@ func (n *Node) setPaused(v bool) {
 	s := n.Store.Update(func(s *store.Settings) { s.Paused = v })
 	n.Ctl.ApplySettings(s)
 	if v {
-		notify("Iunctio pausado", "A troca entre máquinas está desligada. Ctrl+Alt+P retoma.")
+		notify("Nemesis pausado", "A troca entre máquinas está desligada. Ctrl+Alt+P retoma.")
 	} else {
-		notify("Iunctio ativo", "A troca entre máquinas voltou a funcionar.")
+		notify("Nemesis ativo", "A troca entre máquinas voltou a funcionar.")
 	}
 	n.Changed()
 }

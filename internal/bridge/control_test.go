@@ -4,8 +4,8 @@ import (
 	"net"
 	"testing"
 
-	"iunctio/internal/layout"
-	"iunctio/internal/store"
+	"nemesis/internal/layout"
+	"nemesis/internal/store"
 )
 
 func testNode(t *testing.T) (*Node, *Peer) {
