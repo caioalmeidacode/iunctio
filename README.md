@@ -11,7 +11,7 @@ One keyboard and mouse for several Windows machines on the same network. The cur
 | Input | Low-level mouse and keyboard hooks, relative movement, buttons, X buttons, vertical and horizontal wheel; keys sent as scan codes |
 | Games | When a fullscreen or cursor-clipping app hides the cursor, movement is sent as relative deltas and the cursor stays on that machine until the app releases it |
 | Clipboard | Text and images sent on copy; files and folders pulled when the cursor enters the machine, kept in a temporary folder (`%TEMP%\Nemesis`, only the latest transfer) and placed on the clipboard |
-| Audio | While controlling another machine, its system sound is captured (WASAPI loopback), streamed and played on the controller, and muted on the controlled machine, so the sound follows the person. 48 kHz stereo over the encrypted link; the controller's own sound keeps playing |
+| Audio | The machine with *pull audio* on plays every connected machine's system sound continuously (WASAPI loopback, 48 kHz stereo over the encrypted link) while those machines mute their own output, so all sound comes out where the person sits. Independent of cursor position; a machine that pulls never also streams, so it keeps its own sound |
 | UAC | Optionally moves the controlled machine's elevation prompts off the secure desktop so injected input can accept them; leaves Ctrl+Alt+Del and the lock screen untouched |
 | Network | LAN discovery by UDP broadcast, manual IP fallback, automatic reconnection, AES-256-GCM per session |
 | System | Runs elevated, starts at logon through a scheduled task with highest privileges, tray icon, firewall rule |

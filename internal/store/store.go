@@ -56,7 +56,6 @@ func defaultSettings() Settings {
 		KeepAwake:   true,
 		Hotkeys:     true,
 		Autostart:   true,
-		PullAudio:   true,
 	}
 }
 

@@ -196,6 +196,7 @@ func (n *Node) register(p *Peer) bool {
 	n.ensurePosition(p.id)
 	n.rebuild()
 	n.Changed()
+	n.audio.peerUp(p)
 	return true
 }
 
@@ -207,7 +208,7 @@ func (n *Node) unregister(p *Peer) {
 	}
 	n.mu.Unlock()
 	p.close()
-	n.audio.stopServing(p.id)
+	n.audio.peerDown(p.id)
 	if !current {
 		return
 	}
@@ -489,9 +490,7 @@ func (n *Node) handle(p *Peer, typ byte, b []byte) {
 	case msgStreamStart, msgStreamData, msgStreamEnd, msgFilesOffer, msgFilesRequest:
 		n.clip.handle(p, typ, b)
 	case msgAudioStart:
-		if n.Ctl.controlledByPeer(p.id) {
-			n.audio.serve(p, true)
-		}
+		n.audio.serve(p, true)
 	case msgAudioStop:
 		n.audio.serve(p, false)
 	case msgAudioData:
@@ -518,7 +517,7 @@ func (n *Node) awakeLoop() {
 }
 
 func (n *Node) ReapplyAudio() {
-	go n.audio.pull(n.Ctl.currentTarget())
+	go n.audio.settingChanged()
 }
 
 func (n *Node) Shutdown() {

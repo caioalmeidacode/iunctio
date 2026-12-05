@@ -406,8 +406,8 @@ function settingsHTML() {
       </div>
       <div class="section" style="--i:3">
         <h3>${svg("volume")}Som</h3>
-        <div class="desc">Quando você controla outra máquina, o som dela pode vir para esta, onde você está sentado.</div>
-        ${toggleRow("pullAudio", "Trazer o som da outra máquina para esta", "Enquanto o mouse está na outra máquina, o som dela toca aqui e fica mudo lá. Desligado, cada máquina toca o próprio som.", o.pullAudio)}
+        <div class="desc">Para usar as duas máquinas como se fossem uma, deixe o som de todas sair por esta.</div>
+        ${toggleRow("pullAudio", "Tocar o som das outras máquinas sempre nesta", "Esta máquina toca o som das outras o tempo todo, independente de onde o mouse está, e elas ficam mudas. Ligue só na máquina principal, onde você fica; deixe desligado nas outras.", o.pullAudio)}
       </div>
       <div class="section" style="--i:4">
         <h3>${svg("shield")}Sistema</h3>
