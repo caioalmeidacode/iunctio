@@ -26,6 +26,8 @@ type optionsPatch struct {
 	SwitchWhileDragging *bool `json:"switchWhileDragging"`
 	Autostart           *bool `json:"autostart"`
 	Paused              *bool `json:"paused"`
+	PullAudio           *bool `json:"pullAudio"`
+	RemoteUAC           *bool `json:"remoteUAC"`
 }
 
 func setIf[T any](dst *T, v *T) {
@@ -149,6 +151,12 @@ func Register(mux *http.ServeMux, n *bridge.Node, token string) {
 				return
 			}
 		}
+		if p.RemoteUAC != nil {
+			if err := bridge.SetRemoteUAC(*p.RemoteUAC); err != nil {
+				server.WriteError(w, 500, "Não foi possível alterar o comportamento do controle de conta de usuário: "+err.Error())
+				return
+			}
+		}
 		pausedBefore := n.Store.Get().Paused
 		s := n.Store.Update(func(s *store.Settings) {
 			setIf(&s.Clipboard, p.Clipboard)
@@ -159,11 +167,16 @@ func Register(mux *http.ServeMux, n *bridge.Node, token string) {
 			setIf(&s.SwitchWhileDragging, p.SwitchWhileDragging)
 			setIf(&s.Autostart, p.Autostart)
 			setIf(&s.Paused, p.Paused)
+			setIf(&s.PullAudio, p.PullAudio)
+			setIf(&s.RemoteUAC, p.RemoteUAC)
 			if p.FileLimitMB != nil {
 				s.FileLimitMB = min(max(*p.FileLimitMB, 1), 1<<16)
 			}
 		})
 		n.Ctl.ApplySettings(s)
+		if p.PullAudio != nil {
+			n.ReapplyAudio()
+		}
 		if s.Paused != pausedBefore {
 			n.Changed()
 		}

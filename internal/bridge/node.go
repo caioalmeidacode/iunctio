@@ -36,6 +36,7 @@ type Node struct {
 	monitors  []layout.Monitor
 	master    []byte
 	warned    map[string]bool
+	audio     *audioHub
 }
 
 func NewNode(st *store.Store) *Node {
@@ -45,6 +46,7 @@ func NewNode(st *store.Store) *Node {
 		dialing: map[string]bool{}, failures: map[string]string{}, warned: map[string]bool{},
 	}
 	n.master = seal.MasterKey(s.Key)
+	n.audio = newAudioHub(n)
 	n.Ctl = newController(n)
 	n.clip = newClipboard(n)
 	n.monitors = enumMonitors()
@@ -205,6 +207,7 @@ func (n *Node) unregister(p *Peer) {
 	}
 	n.mu.Unlock()
 	p.close()
+	n.audio.stopServing(p.id)
 	if !current {
 		return
 	}
@@ -485,7 +488,23 @@ func (n *Node) handle(p *Peer, typ byte, b []byte) {
 		}
 	case msgStreamStart, msgStreamData, msgStreamEnd, msgFilesOffer, msgFilesRequest:
 		n.clip.handle(p, typ, b)
+	case msgAudioStart:
+		if n.Ctl.controlledByPeer(p.id) {
+			n.audio.serve(p, true)
+		}
+	case msgAudioStop:
+		n.audio.serve(p, false)
+	case msgAudioData:
+		n.audio.feed(decodeAudio(b))
 	}
+}
+
+func decodeAudio(b []byte) []int16 {
+	out := make([]int16, len(b)/2)
+	for i := range out {
+		out[i] = int16(b[i*2]) | int16(b[i*2+1])<<8
+	}
+	return out
 }
 
 func (n *Node) awakeLoop() {
@@ -498,7 +517,12 @@ func (n *Node) awakeLoop() {
 	}
 }
 
+func (n *Node) ReapplyAudio() {
+	go n.audio.pull(n.Ctl.currentTarget())
+}
+
 func (n *Node) Shutdown() {
+	n.audio.closeAll()
 	n.Ctl.returnLocal()
 	for _, p := range n.online() {
 		p.send(msgBye, nil)

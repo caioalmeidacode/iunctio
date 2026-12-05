@@ -11,6 +11,8 @@ One keyboard and mouse for several Windows machines on the same network. The cur
 | Input | Low-level mouse and keyboard hooks, relative movement, buttons, X buttons, vertical and horizontal wheel; keys sent as scan codes |
 | Games | When a fullscreen or cursor-clipping app hides the cursor, movement is sent as relative deltas and the cursor stays on that machine until the app releases it |
 | Clipboard | Text and images sent on copy; files and folders pulled when the cursor enters the machine, kept in a temporary folder (`%TEMP%\Nemesis`, only the latest transfer) and placed on the clipboard |
+| Audio | While controlling another machine, its system sound is captured (WASAPI loopback), streamed and played on the controller, and muted on the controlled machine, so the sound follows the person. 48 kHz stereo over the encrypted link; the controller's own sound keeps playing |
+| UAC | Optionally moves the controlled machine's elevation prompts off the secure desktop so injected input can accept them; leaves Ctrl+Alt+Del and the lock screen untouched |
 | Network | LAN discovery by UDP broadcast, manual IP fallback, automatic reconnection, AES-256-GCM per session |
 | System | Runs elevated, starts at logon through a scheduled task with highest privileges, tray icon, firewall rule |
 
@@ -69,7 +71,9 @@ The key is stretched with PBKDF2-SHA256; each connection derives its own keys wi
 
 | Case | Behaviour |
 | --- | --- |
-| Secure desktop (UAC prompt, lock screen, `Ctrl+Alt+Del`) | Not reachable by any user process; control returns to the local machine when a session locks |
+| UAC elevation prompts | Unreachable by default (they run on the secure desktop). The *Aceitar avisos de administrador (UAC) daqui* option moves them to the normal desktop so injected input can accept them, at the cost of some UAC protection on that machine |
+| Lock screen, `Ctrl+Alt+Del`, sign-in | Never reachable by any user process; control returns to the local machine when a session locks |
+| Audio on muted-aware drivers | A few audio drivers (e.g. Intel SST) feed loopback silence while the endpoint is muted; on those, routed sound is silent |
 | Games holding the cursor | Edges do not switch machines while the game holds it; use `Ctrl+Alt+F1`…`F4` or leave the game first |
 | Drag and drop between machines | Not supported; copy and paste instead |
 
@@ -93,7 +97,7 @@ The key is stretched with PBKDF2-SHA256; each connection derives its own keys wi
 | `internal/store/` | Settings and known peers |
 | `internal/seal/` | Keys, fingerprints, beacon tags and session sealing |
 | `internal/layout/` | Screen geometry, walls, edge crossing and layout merge |
-| `internal/bridge/` | Node, peers, framing, discovery, input routing, clipboard and file transfer; on Windows the hooks, raw input, injection, cursor, clipboard, tray, autostart and firewall (`*_windows.go`), with stubs for other systems (`platform_other.go`) |
+| `internal/bridge/` | Node, peers, framing, discovery, input routing, clipboard and file transfer, and audio routing (capture, playback, resampling and the jitter buffer); on Windows the hooks, raw input, injection, cursor, clipboard, WASAPI audio, tray, autostart, firewall and UAC policy (`*_windows.go`), with stubs for other systems (`*_other.go`) |
 | `internal/server/` | Local listener, request decoding and JSON responses |
 | `web/` | Embedded interface |
 | `assets/` | Icon sources |

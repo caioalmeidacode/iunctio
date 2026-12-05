@@ -39,6 +39,8 @@ type OptionsView struct {
 	SwitchWhileDragging bool `json:"switchWhileDragging"`
 	Autostart           bool `json:"autostart"`
 	Paused              bool `json:"paused"`
+	PullAudio           bool `json:"pullAudio"`
+	RemoteUAC           bool `json:"remoteUAC"`
 }
 
 type StateView struct {
@@ -100,6 +102,7 @@ func (n *Node) State() StateView {
 			Clipboard: s.Clipboard, Files: s.Files, FileLimitMB: s.FileLimitMB, HideCursor: s.HideCursor,
 			KeepAwake: s.KeepAwake, Hotkeys: s.Hotkeys, SwitchWhileDragging: s.SwitchWhileDragging,
 			Autostart: s.Autostart, Paused: s.Paused,
+			PullAudio: s.PullAudio, RemoteUAC: s.RemoteUAC,
 		},
 		Manual: append([]string{}, s.Manual...), Peers: peers, Sightings: sightings, Failures: failures,
 		Layout: s.Layout, Control: n.Ctl.State(),

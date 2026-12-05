@@ -50,6 +50,9 @@ const (
 	msgFilesRequest
 	msgCapture
 	msgMoveRel
+	msgAudioStart
+	msgAudioData
+	msgAudioStop
 )
 
 var (
@@ -182,6 +185,16 @@ func (p *Peer) sendJSON(typ byte, v any) {
 	b, err := json.Marshal(v)
 	if err == nil {
 		p.send(typ, b)
+	}
+}
+
+// sendAudio queues a frame on the bulk channel but never blocks: if the link is
+// backed up the frame is dropped and the listener's jitter buffer rides it out.
+func (p *Peer) sendAudio(payload []byte) {
+	select {
+	case p.lo <- frame(msgAudioData, payload):
+	case <-p.done:
+	default:
 	}
 }
 

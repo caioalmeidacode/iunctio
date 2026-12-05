@@ -36,6 +36,8 @@ type Settings struct {
 	SwitchWhileDragging bool                  `json:"switchWhileDragging"`
 	Autostart           bool                  `json:"autostart"`
 	Paused              bool                  `json:"paused"`
+	PullAudio           bool                  `json:"pullAudio"`
+	RemoteUAC           bool                  `json:"remoteUAC"`
 	FirewallFor         string                `json:"firewallFor"`
 }
 
@@ -54,6 +56,7 @@ func defaultSettings() Settings {
 		KeepAwake:   true,
 		Hotkeys:     true,
 		Autostart:   true,
+		PullAudio:   true,
 	}
 }
 

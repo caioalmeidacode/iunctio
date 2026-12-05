@@ -129,6 +129,27 @@ func taskExists() bool {
 	return err == nil
 }
 
+const secureDesktopKey = `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System`
+
+// SetRemoteUAC moves UAC elevation prompts off the secure desktop (on=true) so
+// that injected mouse and keyboard from the controlling machine can accept them,
+// or restores the secure desktop (on=false). It needs administrator rights.
+// It does not touch Ctrl+Alt+Del or the lock screen, which stay unreachable.
+func SetRemoteUAC(on bool) error {
+	if !isAdmin() {
+		return errors.New("o Nemesis precisa estar aberto como administrador")
+	}
+	value := "1"
+	if on {
+		value = "0"
+	}
+	if out, err := runHidden("reg", "add", secureDesktopKey, "/v", "PromptOnSecureDesktop",
+		"/t", "REG_DWORD", "/d", value, "/f"); err != nil {
+		return errors.New(strings.TrimSpace(out))
+	}
+	return nil
+}
+
 func ensureFirewall(st *store.Store, exe string) {
 	if st.Get().FirewallFor == exe {
 		return
@@ -158,6 +179,11 @@ func IntegrateSystem(st *store.Store) {
 	}
 	runHidden("netsh", "advfirewall", "firewall", "delete", "rule", "name="+legacyName)
 	ensureFirewall(st, exe)
+	if st.Get().RemoteUAC {
+		if err := SetRemoteUAC(true); err != nil {
+			notify("Prompts de administrador remotos", "Não foi possível ajustar o controle de conta de usuário: "+err.Error())
+		}
+	}
 	if st.Get().Autostart {
 		if err := SetAutostart(true); err != nil {
 			notify("Inicialização com o Windows", "Não foi possível registrar a tarefa: "+err.Error())

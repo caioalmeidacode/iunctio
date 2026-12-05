@@ -30,6 +30,8 @@ func autostartActive() bool { return false }
 
 func SetAutostart(bool) error { return nil }
 
+func SetRemoteUAC(bool) error { return nil }
+
 func enumMonitors() []layout.Monitor {
 	return []layout.Monitor{{Rect: layout.Rect{W: 1920, H: 1080}, Primary: true}}
 }

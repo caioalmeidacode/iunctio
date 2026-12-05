@@ -168,6 +168,25 @@ func (c *Controller) State() ControlState {
 	return ControlState{Active: active, ControlledBy: c.controlledBy, Order: c.world.Order()}
 }
 
+func (c *Controller) currentTarget() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.target
+}
+
+func (c *Controller) controlledByPeer(id string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.controlledBy == id
+}
+
+// pullAudio starts or stops pulling the current target's sound after the target
+// machine changed. Safe to call with c.mu held; the work runs on its own.
+func (c *Controller) pullAudio() {
+	target := c.target
+	go c.n.audio.pull(target)
+}
+
 func (c *Controller) activeSince(d time.Duration) bool {
 	c.lock()
 	defer c.unlock()
@@ -386,6 +405,7 @@ func (c *Controller) enterLocked(machine string, at layout.Point) {
 	c.target, c.tp, c.pos = machine, p, at
 	c.targetGrabbed = false
 	p.send(msgEnter, encodePoint(c.world.ToLocal(machine, at)))
+	c.pullAudio()
 	c.changed()
 }
 
@@ -416,6 +436,7 @@ func (c *Controller) leaveLocked(local layout.Point) {
 	c.target, c.tp, c.targetGrabbed = "", nil, false
 	setCursorPos(local)
 	showCursor()
+	c.pullAudio()
 	c.changed()
 	go c.n.clip.becameActive()
 }
@@ -486,6 +507,7 @@ func (c *Controller) peerGone(id string) {
 		c.target, c.tp, c.targetGrabbed = "", nil, false
 		setCursorPos(c.exitLocal)
 		showCursor()
+		c.pullAudio()
 		c.changed()
 	}
 	if c.controlledBy == id {

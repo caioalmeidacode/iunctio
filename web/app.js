@@ -405,15 +405,21 @@ function settingsHTML() {
           <div class="row"><input class="input num" id="limit" type="number" min="1" max="65536" value="${o.fileLimitMB}"><span class="muted">MB</span></div></div>
       </div>
       <div class="section" style="--i:3">
+        <h3>${svg("volume")}Som</h3>
+        <div class="desc">Quando você controla outra máquina, o som dela pode vir para esta, onde você está sentado.</div>
+        ${toggleRow("pullAudio", "Trazer o som da outra máquina para esta", "Enquanto o mouse está na outra máquina, o som dela toca aqui e fica mudo lá. Desligado, cada máquina toca o próprio som.", o.pullAudio)}
+      </div>
+      <div class="section" style="--i:4">
         <h3>${svg("shield")}Sistema</h3>
         <div class="desc">O Nemesis roda como administrador para conseguir controlar janelas abertas como administrador, como o Gerenciador de Tarefas.</div>
         ${toggleRow("autostart", "Iniciar com o Windows", "Abre como administrador ao entrar no Windows, sem pedir confirmação, e conecta sozinho.", o.autostart)}
+        ${toggleRow("remoteUAC", "Aceitar avisos de administrador (UAC) daqui", "Move os avisos de Controle de Conta de Usuário desta máquina para a tela normal, onde o mouse e o teclado de outra máquina conseguem aceitá-los. Reduz um pouco a proteção do UAC aqui. Ctrl+Alt+Del e a tela de bloqueio continuam fora de alcance.", o.remoteUAC)}
         <div class="setting-row"><div><div class="sl">Permissão de administrador</div><div class="sd">Sem ela o Windows bloqueia o mouse e o teclado em janelas abertas como administrador.</div></div>
           <span class="chip ${st.admin ? "solid" : ""}">${st.admin ? "Ativa" : "Ausente"}</span></div>
         <div class="setting-row"><div><div class="sl">Tarefa de inicialização</div><div class="sd">Aponta para o executável abaixo. Se mover o arquivo, abra o Nemesis uma vez no novo lugar.</div><div class="path">${esc(st.exe)}</div></div>
           <span class="chip ${st.autostartActive ? "solid" : ""}">${st.autostartActive ? "Registrada" : "Não registrada"}</span></div>
       </div>
-      <div class="section" style="--i:4">
+      <div class="section" style="--i:5">
         <h3>${svg("keyboard")}Atalhos</h3>
         <div class="desc">Funcionam em qualquer máquina, inclusive com o mouse em outra.</div>
         <div class="keys">
