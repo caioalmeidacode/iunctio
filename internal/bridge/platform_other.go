@@ -52,6 +52,10 @@ func showCursor() {}
 
 func injectMove(p layout.Point) { setCursorPos(p) }
 
+func injectRelative(int32, int32) {}
+
+func cursorCaptured() bool { return false }
+
 func injectButton(byte, bool) {}
 
 func injectWheel(bool, int32) {}

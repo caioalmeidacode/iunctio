@@ -30,6 +30,11 @@ var (
 	procRegisterRawInputDevices        = user32.NewProc("RegisterRawInputDevices")
 	procGetRawInputData                = user32.NewProc("GetRawInputData")
 	procGetCursorPos                   = user32.NewProc("GetCursorPos")
+	procGetCursorInfo                  = user32.NewProc("GetCursorInfo")
+	procGetClipCursor                  = user32.NewProc("GetClipCursor")
+	procGetForegroundWindow            = user32.NewProc("GetForegroundWindow")
+	procGetWindowRect                  = user32.NewProc("GetWindowRect")
+	procMonitorFromWindow              = user32.NewProc("MonitorFromWindow")
 	procSetCursorPos                   = user32.NewProc("SetCursorPos")
 	procSendInput                      = user32.NewProc("SendInput")
 	procGetSystemMetrics               = user32.NewProc("GetSystemMetrics")
@@ -136,6 +141,13 @@ const (
 
 	keyeventfExtended = 0x0001
 	keyeventfKeyUp    = 0x0002
+	keyeventfScanCode = 0x0008
+
+	vkPause   = 0x13
+	vkNumLock = 0x90
+
+	cursorShowing         = 0x00000001
+	monitorDefaultNearest = 2
 
 	smXVirtualScreen  = 76
 	smYVirtualScreen  = 77
@@ -259,6 +271,13 @@ type keyInput struct {
 }
 
 type rect32 struct{ left, top, right, bottom int32 }
+
+type cursorInfo struct {
+	cbSize uint32
+	flags  uint32
+	cursor uintptr
+	pt     layout.Point
+}
 
 type monitorInfo struct {
 	cbSize  uint32

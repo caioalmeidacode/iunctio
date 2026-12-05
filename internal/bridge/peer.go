@@ -48,6 +48,8 @@ const (
 	msgStreamEnd
 	msgFilesOffer
 	msgFilesRequest
+	msgCapture
+	msgMoveRel
 )
 
 var (

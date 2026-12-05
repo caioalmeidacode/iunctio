@@ -143,3 +143,25 @@ func TestControllerHotkeysAndKeys(t *testing.T) {
 	}
 	t.Fatal("Ctrl+Alt+F1 did not return to this machine")
 }
+
+func TestControllerSendsRelativeMovesWhileGrabbed(t *testing.T) {
+	n, lap := testNode(t)
+	c := n.Ctl
+
+	setCursorPos(layout.Point{X: 1919, Y: 500})
+	c.RawMouse(4, 0)
+	expectPoint(t, lap, msgEnter, layout.Point{X: 0, Y: 320})
+	park := getCursorPos()
+
+	c.remote(lap, msgCapture, append([]byte{1}, encodePoint(layout.Point{X: 640, Y: 360})...))
+	c.Mouse(MouseEvent{Msg: wmMouseMove, Pt: layout.Point{X: park.X - 40, Y: park.Y + 7}})
+	expectPoint(t, lap, msgMoveRel, layout.Point{X: -40, Y: 7})
+	c.Mouse(MouseEvent{Msg: wmMouseMove, Pt: layout.Point{X: park.X - 900, Y: park.Y}})
+	expectPoint(t, lap, msgMoveRel, layout.Point{X: -900, Y: 0})
+
+	c.remote(lap, msgCapture, append([]byte{0}, encodePoint(layout.Point{X: 3, Y: 200})...))
+	c.Mouse(MouseEvent{Msg: wmMouseMove, Pt: layout.Point{X: park.X - 10, Y: park.Y}})
+	if typ, _ := next(t, lap); typ != msgLeave {
+		t.Fatalf("expected leave after the grab ended, got %d", typ)
+	}
+}

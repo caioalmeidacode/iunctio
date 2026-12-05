@@ -475,7 +475,7 @@ func (n *Node) handle(p *Peer, typ byte, b []byte) {
 		if json.Unmarshal(b, &l) == nil {
 			n.adoptLayout(l)
 		}
-	case msgEnter, msgMove, msgButton, msgWheel, msgKey, msgLeave, msgTakeover:
+	case msgEnter, msgMove, msgMoveRel, msgButton, msgWheel, msgKey, msgLeave, msgTakeover, msgCapture:
 		n.Ctl.remote(p, typ, b)
 	case msgLock:
 		n.Ctl.returnLocal()

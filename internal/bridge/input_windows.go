@@ -70,6 +70,46 @@ func injectMove(p layout.Point) {
 	sendMouse(mouseInput{dx: int32(nx), dy: int32(ny), flags: mouseeventfMove | mouseeventfAbsolute | mouseeventfVirtualDesk})
 }
 
+func injectRelative(dx, dy int32) {
+	sendMouse(mouseInput{dx: dx, dy: dy, flags: mouseeventfMove})
+}
+
+func cursorCaptured() bool {
+	ci := cursorInfo{cbSize: uint32(unsafe.Sizeof(cursorInfo{}))}
+	if r, _, _ := procGetCursorInfo.Call(ptr(&ci)); r == 0 || ci.flags&cursorShowing != 0 {
+		return false
+	}
+	var clip rect32
+	if r, _, _ := procGetClipCursor.Call(ptr(&clip)); r != 0 {
+		vx, vy := metric(smXVirtualScreen), metric(smYVirtualScreen)
+		if clip != (rect32{vx, vy, vx + metric(smCxVirtualScreen), vy + metric(smCyVirtualScreen)}) {
+			return true
+		}
+	}
+	return foregroundFullscreen()
+}
+
+func foregroundFullscreen() bool {
+	hwnd, _, _ := procGetForegroundWindow.Call()
+	if hwnd == 0 {
+		return false
+	}
+	if c := windowText(procGetClassNameW, hwnd); c == "Progman" || c == "WorkerW" || c == "Shell_TrayWnd" {
+		return false
+	}
+	var wr rect32
+	if r, _, _ := procGetWindowRect.Call(hwnd, ptr(&wr)); r == 0 {
+		return false
+	}
+	mon, _, _ := procMonitorFromWindow.Call(hwnd, monitorDefaultNearest)
+	mi := monitorInfo{cbSize: uint32(unsafe.Sizeof(monitorInfo{}))}
+	if r, _, _ := procGetMonitorInfoW.Call(mon, ptr(&mi)); r == 0 {
+		return false
+	}
+	m := mi.monitor
+	return wr.left <= m.left && wr.top <= m.top && wr.right >= m.right && wr.bottom >= m.bottom
+}
+
 func injectButton(btn byte, down bool) {
 	var in mouseInput
 	switch btn {
@@ -101,6 +141,9 @@ func injectWheel(horizontal bool, delta int32) {
 
 func injectKey(vk, scan uint16, ext, up bool) {
 	in := keyInput{typ: inputKeyboard, vk: vk, scan: scan, extra: injectTag}
+	if scan != 0 && vk != vkPause && vk != vkNumLock {
+		in.flags |= keyeventfScanCode
+	}
 	if ext {
 		in.flags |= keyeventfExtended
 	}

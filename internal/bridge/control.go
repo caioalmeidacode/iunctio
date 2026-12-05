@@ -41,6 +41,8 @@ const (
 	vkR        = 0x52
 )
 
+const captureInterval = 25 * time.Millisecond
+
 type MouseEvent struct {
 	Msg      uint32
 	Pt       layout.Point
@@ -99,6 +101,9 @@ type Controller struct {
 	moveBurst     int
 	burstStart    time.Time
 	lastPhysical  time.Time
+	targetGrabbed bool
+	grabbed       bool
+	grabGen       int
 }
 
 func newController(n *Node) *Controller {
@@ -379,11 +384,16 @@ func (c *Controller) enterLocked(machine string, at layout.Point) {
 		c.tp.send(msgLeave, nil)
 	}
 	c.target, c.tp, c.pos = machine, p, at
+	c.targetGrabbed = false
 	p.send(msgEnter, encodePoint(c.world.ToLocal(machine, at)))
 	c.changed()
 }
 
 func (c *Controller) moveRemoteLocked(dx, dy int32) {
+	if c.targetGrabbed {
+		c.tp.send(msgMoveRel, encodePoint(layout.Point{X: dx, Y: dy}))
+		return
+	}
 	cross := c.remoteButtons == 0 || c.opt.switchWhileDragging
 	m, to := c.world.Step(c.target, c.pos, dx, dy, cross)
 	switch {
@@ -403,7 +413,7 @@ func (c *Controller) leaveLocked(local layout.Point) {
 	}
 	c.releaseRemoteLocked()
 	c.tp.send(msgLeave, nil)
-	c.target, c.tp = "", nil
+	c.target, c.tp, c.targetGrabbed = "", nil, false
 	setCursorPos(local)
 	showCursor()
 	c.changed()
@@ -473,7 +483,7 @@ func (c *Controller) peerGone(id string) {
 	if c.target == id {
 		c.remoteKeys = map[uint16]keyInfo{}
 		c.remoteButtons = 0
-		c.target, c.tp = "", nil
+		c.target, c.tp, c.targetGrabbed = "", nil, false
 		setCursorPos(c.exitLocal)
 		showCursor()
 		c.changed()
@@ -493,6 +503,10 @@ func (c *Controller) remote(p *Peer, typ byte, b []byte) {
 		}
 		return
 	}
+	if typ == msgCapture {
+		c.grabChangedLocked(p, b)
+		return
+	}
 	if typ == msgEnter {
 		pt, ok := decodePoint(b)
 		if !ok {
@@ -501,6 +515,9 @@ func (c *Controller) remote(p *Peer, typ byte, b []byte) {
 		c.returnLocalLocked()
 		c.controlledBy = p.id
 		c.moveBurst = 0
+		c.grabbed = false
+		c.grabGen++
+		go c.watchGrab(p, c.grabGen)
 		c.later(func() { injectMove(pt) })
 		c.changed()
 		go c.n.clip.becameActive()
@@ -517,6 +534,10 @@ func (c *Controller) remote(p *Peer, typ byte, b []byte) {
 		if pt, ok := decodePoint(b); ok {
 			c.later(func() { injectMove(pt) })
 		}
+	case msgMoveRel:
+		if d, ok := decodePoint(b); ok {
+			c.later(func() { injectRelative(d.X, d.Y) })
+		}
 	case msgButton:
 		if len(b) == 2 && b[0] < 5 {
 			btn, down := b[0], b[1] == 1
@@ -530,6 +551,38 @@ func (c *Controller) remote(p *Peer, typ byte, b []byte) {
 	case msgKey:
 		if vk, scan, ext, up, ok := decodeKey(b); ok {
 			c.later(func() { injectKey(vk, scan, ext, up) })
+		}
+	}
+}
+
+func (c *Controller) grabChangedLocked(p *Peer, b []byte) {
+	if c.target != p.id || len(b) != 9 {
+		return
+	}
+	c.targetGrabbed = b[0] == 1
+	if c.targetGrabbed {
+		return
+	}
+	if pt, ok := decodePoint(b[1:]); ok {
+		_, c.pos = c.world.Step(c.target, c.world.ToWorld(c.target, pt), 0, 0, false)
+	}
+}
+
+func (c *Controller) watchGrab(p *Peer, gen int) {
+	t := time.NewTicker(captureInterval)
+	defer t.Stop()
+	for range t.C {
+		on := cursorCaptured()
+		c.lock()
+		if c.grabGen != gen || c.controlledBy != p.id {
+			c.unlock()
+			return
+		}
+		changed := on != c.grabbed
+		c.grabbed = on
+		c.unlock()
+		if changed {
+			p.send(msgCapture, append([]byte{boolByte(on)}, encodePoint(getCursorPos())...))
 		}
 	}
 }

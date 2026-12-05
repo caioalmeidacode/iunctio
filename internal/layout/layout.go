@@ -154,7 +154,7 @@ func (w World) ToLocal(machine string, p Point) Point {
 	return Point{p.X - o.X, p.Y - o.Y}
 }
 
-func (w World) toWorld(machine string, p Point) Point {
+func (w World) ToWorld(machine string, p Point) Point {
 	o := w.pos[machine]
 	return Point{p.X + o.X, p.Y + o.Y}
 }
@@ -215,7 +215,7 @@ func (w World) PrimaryCenter(machine string) (Point, bool) {
 }
 
 func (w World) EdgeCrossing(local Point, dx, dy int32) (Screen, Point, bool) {
-	p := w.toWorld(w.self, local)
+	p := w.ToWorld(w.self, local)
 	var probes []Point
 	if dx > 0 {
 		probes = append(probes, Point{p.X + 1, p.Y})

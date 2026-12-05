@@ -8,7 +8,8 @@ One keyboard and mouse for several Windows machines on the same network. The cur
 | --- | --- |
 | Layout | Machines arranged like Windows display settings, per-monitor rectangles in physical pixels, edge snapping |
 | Edges | Crossing only where screens touch; all other edges stop the cursor; no wrap-around |
-| Input | Low-level mouse and keyboard hooks, relative movement, buttons, X buttons, vertical and horizontal wheel |
+| Input | Low-level mouse and keyboard hooks, relative movement, buttons, X buttons, vertical and horizontal wheel; keys sent as scan codes |
+| Games | When a fullscreen or cursor-clipping app hides the cursor, movement is sent as relative deltas and the cursor stays on that machine until the app releases it |
 | Clipboard | Text and images sent on copy; files and folders pulled when the cursor enters the machine, kept in a temporary folder (`%TEMP%\Iunctio`, only the latest transfer) and placed on the clipboard |
 | Network | LAN discovery by UDP broadcast, manual IP fallback, automatic reconnection, AES-256-GCM per session |
 | System | Runs elevated, starts at logon through a scheduled task with highest privileges, tray icon, firewall rule |
@@ -68,7 +69,7 @@ The key is stretched with PBKDF2-SHA256; each connection derives its own keys wi
 | Case | Behaviour |
 | --- | --- |
 | Secure desktop (UAC prompt, lock screen, `Ctrl+Alt+Del`) | Not reachable by any user process; control returns to the local machine when a session locks |
-| Games reading raw input | The cursor is placed with absolute moves, so relative raw deltas are zero |
+| Games holding the cursor | Edges do not switch machines while the game holds it; use `Ctrl+Alt+F1`…`F4` or leave the game first |
 | Drag and drop between machines | Not supported; copy and paste instead |
 
 ## Data
