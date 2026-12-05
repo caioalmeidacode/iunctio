@@ -4,6 +4,7 @@ package bridge
 
 import (
 	"os"
+	"runtime"
 	"syscall"
 	"unsafe"
 )
@@ -42,7 +43,12 @@ var (
 )
 
 func adoptAppID() {
-	procSetProcessAppID.Call(uintptr(unsafe.Pointer(utf16Ptr(appUserModelID))))
+	s, err := syscall.UTF16PtrFromString(appUserModelID)
+	if err != nil {
+		return
+	}
+	procSetProcessAppID.Call(uintptr(unsafe.Pointer(s)))
+	runtime.KeepAlive(s)
 }
 
 //go:uintptrescapes
@@ -80,6 +86,7 @@ func setStoreString(store uintptr, key *propKey, value string) {
 	}
 	pv := propVariant{vt: vtLPWStr, val: uintptr(unsafe.Pointer(s))}
 	storeCall(store, 6, uintptr(unsafe.Pointer(key)), uintptr(unsafe.Pointer(&pv)))
+	runtime.KeepAlive(s)
 }
 
 func tagWindow(hwnd uintptr) {
