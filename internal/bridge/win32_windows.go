@@ -14,7 +14,6 @@ var (
 	kernel32 = syscall.NewLazyDLL("kernel32.dll")
 	shell32  = syscall.NewLazyDLL("shell32.dll")
 	advapi32 = syscall.NewLazyDLL("advapi32.dll")
-	ole32    = syscall.NewLazyDLL("ole32.dll")
 	wtsapi32 = syscall.NewLazyDLL("wtsapi32.dll")
 
 	procSetWindowsHookExW              = user32.NewProc("SetWindowsHookExW")
@@ -82,8 +81,6 @@ var (
 	procShellNotifyIconW               = shell32.NewProc("Shell_NotifyIconW")
 	procDragQueryFileW                 = shell32.NewProc("DragQueryFileW")
 	procIsUserAnAdmin                  = shell32.NewProc("IsUserAnAdmin")
-	procSHGetKnownFolderPath           = shell32.NewProc("SHGetKnownFolderPath")
-	procCoTaskMemFree                  = ole32.NewProc("CoTaskMemFree")
 	procOpenProcessToken               = advapi32.NewProc("OpenProcessToken")
 	procDuplicateTokenEx               = advapi32.NewProc("DuplicateTokenEx")
 	procCreateProcessWithTokenW        = advapi32.NewProc("CreateProcessWithTokenW")

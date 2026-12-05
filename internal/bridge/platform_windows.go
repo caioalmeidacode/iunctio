@@ -29,11 +29,10 @@ const (
 )
 
 var (
-	instanceMutex   uintptr
-	folderDownloads = [16]byte{0x90, 0xE2, 0x4D, 0x37, 0x3F, 0x12, 0x65, 0x45, 0x91, 0x64, 0x39, 0xC4, 0x92, 0x5E, 0x46, 0x7B}
-	findWindowCB    = syscall.NewCallback(findWindowProc)
-	foundWindows    []uintptr
-	findMu          sync.Mutex
+	instanceMutex uintptr
+	findWindowCB  = syscall.NewCallback(findWindowProc)
+	foundWindows  []uintptr
+	findMu        sync.Mutex
 )
 
 func AcquireSingleInstance() bool {
@@ -59,15 +58,6 @@ func hideWindow(cmd *exec.Cmd) {
 func isAdmin() bool {
 	r, _, _ := procIsUserAnAdmin.Call()
 	return r != 0
-}
-
-func downloadsDir() string {
-	var p uintptr
-	if r, _, _ := procSHGetKnownFolderPath.Call(ptr(&folderDownloads), 0, 0, ptr(&p)); r == 0 && p != 0 {
-		defer procCoTaskMemFree.Call(p)
-		return syscall.UTF16ToString(unsafe.Slice((*uint16)(unsafe.Pointer(p)), 32768))
-	}
-	return filepath.Join(os.Getenv("USERPROFILE"), "Downloads")
 }
 
 func windowText(proc interface {

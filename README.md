@@ -9,7 +9,7 @@ One keyboard and mouse for several Windows machines on the same network. The cur
 | Layout | Machines arranged like Windows display settings, per-monitor rectangles in physical pixels, edge snapping |
 | Edges | Crossing only where screens touch; all other edges stop the cursor; no wrap-around |
 | Input | Low-level mouse and keyboard hooks, relative movement, buttons, X buttons, vertical and horizontal wheel |
-| Clipboard | Text and images sent on copy; files and folders pulled when the cursor enters the machine, saved to `Downloads\Iunctio` and placed on the clipboard |
+| Clipboard | Text and images sent on copy; files and folders pulled when the cursor enters the machine, kept in a temporary folder (`%TEMP%\Iunctio`, only the latest transfer) and placed on the clipboard |
 | Network | LAN discovery by UDP broadcast, manual IP fallback, automatic reconnection, AES-256-GCM per session |
 | System | Runs elevated, starts at logon through a scheduled task with highest privileges, tray icon, firewall rule |
 

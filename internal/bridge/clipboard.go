@@ -322,7 +322,7 @@ func (cb *Clipboard) startStream(p *Peer, h streamHeader) {
 		if !ok || !safeEntries(h.Entries) {
 			return
 		}
-		s.dest = uniqueDir(filepath.Join(downloadsDir(), "Iunctio", time.Now().Format("2006-01-02 15.04.05")))
+		s.dest = uniqueDir(filepath.Join(receivedRoot(), time.Now().Format("20060102-150405")))
 		if s.err = os.MkdirAll(s.dest, 0o755); s.err == nil {
 			s.err = s.advance()
 		}
@@ -336,6 +336,19 @@ func (cb *Clipboard) startStream(p *Peer, h streamHeader) {
 	}
 	cb.incoming[p.id][h.SID] = s
 	cb.mu.Unlock()
+}
+
+func receivedRoot() string {
+	return filepath.Join(os.TempDir(), "Iunctio")
+}
+
+func clearReceived(keep string) {
+	ds, _ := os.ReadDir(receivedRoot())
+	for _, d := range ds {
+		if full := filepath.Join(receivedRoot(), d.Name()); full != keep {
+			os.RemoveAll(full)
+		}
+	}
 }
 
 func safeEntries(es []fileEntry) bool {
@@ -468,7 +481,8 @@ func (cb *Clipboard) finish(p *Peer, s *inStream, remoteErr string) {
 		}
 		cb.remember("files", []byte(strings.Join(s.tops, "\n")))
 		setClipboardFiles(s.tops)
-		notify("Arquivos prontos para colar", fmt.Sprintf("%d arquivo(s) de %s em %s.", s.nfiles, s.from, s.dest))
+		clearReceived(s.dest)
+		notify("Arquivos prontos para colar", fmt.Sprintf("%d arquivo(s) de %s. Use Ctrl+V onde quiser.", s.nfiles, s.from))
 	}
 }
 

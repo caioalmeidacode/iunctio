@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"runtime"
 	"sync"
 
@@ -72,11 +71,6 @@ func setClipboardFiles([]string) {}
 func notify(title, text string) { fmt.Println(title + ": " + text) }
 
 func updateTray(string) {}
-
-func downloadsDir() string {
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, "Downloads")
-}
 
 func OpenWindow(root, url string) {
 	opener := "xdg-open"

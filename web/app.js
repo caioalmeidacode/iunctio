@@ -399,7 +399,7 @@ function settingsHTML() {
       </div>
       <div class="section" style="--i:2">
         <h3>${svg("clipboard")}Área de transferência</h3>
-        <div class="desc">Arquivos copiados chegam quando o mouse entra na outra máquina e ficam em Downloads\\Iunctio, prontos para colar.</div>
+        <div class="desc">Arquivos copiados chegam quando o mouse entra na outra máquina e ficam prontos para colar, numa pasta temporária.</div>
         ${toggleRow("clipboard", "Compartilhar texto e imagens", "O que você copia numa máquina pode ser colado nas outras.", o.clipboard)}
         ${toggleRow("files", "Transferir arquivos e pastas copiados", "Copie no Explorador, leve o mouse para a outra máquina e cole.", o.files)}
         <div class="setting-row"><div><div class="sl">Limite por cópia</div><div class="sd">Cópias maiores que isso não são transferidas.</div></div>
