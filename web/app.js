@@ -87,7 +87,7 @@ function renderSidebar() {
       <div class="nav-label">Máquinas</div>
       <div class="side-list" id="side-list"></div>
       <div class="side-bottom" id="me"></div>`;
-    Junction.attach($("#logo"), { line: 1.1 });
+    Twins.attach($("#logo"), { line: 1.1 });
   }
   const st = S.st;
   const navs = [["layout", "Layout", "layout"], ["machines", "Máquinas", "machines"], ["settings", "Ajustes", "settings"]];
@@ -350,7 +350,7 @@ function machinesHTML() {
 
 function bindMachines() {
   const cv = $("#empty-cv");
-  if (cv) Junction.attach(cv, { line: 1, speed: 0.7 });
+  if (cv) Twins.attach(cv, { line: 1, speed: 0.7 });
   $("#save-name").onclick = () => act(() => api("POST", "/api/name", { name: $("#name").value })).then(r => r && toast("Nome salvo"));
   $("#name").onkeydown = e => e.key === "Enter" && $("#save-name").click();
   const add = () => act(() => api("POST", "/api/manual", { addr: $("#addr").value })).then(r => r && toast("Endereço adicionado. Conectando…"));
@@ -481,8 +481,8 @@ function showOnboarding() {
       <button class="btn primary lg ob-go" id="ob-go">Conectar ${svg("chevron")}</button>
     </div>`;
   document.body.appendChild(ob);
-  Junction.attach($(".ob-cv", ob), { line: 1, speed: 0.5 });
-  Junction.attach($(".ob-logo", ob), { line: 1.1 });
+  Twins.attach($(".ob-cv", ob), { line: 1, speed: 0.5 });
+  Twins.attach($(".ob-logo", ob), { line: 1.1 });
   placePills(ob);
   const keyIn = $("#ob-key", ob);
   const setMode = async mode => {

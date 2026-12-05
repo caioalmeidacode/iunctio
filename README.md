@@ -31,9 +31,10 @@ build.bat
 sh build.sh
 ```
 
-Output: `dist/Nemesis.exe`. Windows resources (icon, version info, manifest with `requireAdministrator` and per-monitor DPI awareness) live in `cmd/nemesis/rsrc_windows_amd64.syso`; regenerate with:
+Output: `dist/Nemesis.exe`. Windows resources (icon, version info, manifest with `requireAdministrator` and per-monitor DPI awareness) live in `cmd/nemesis/rsrc_windows_amd64.syso`. Regenerate the icon set, then the resources:
 
 ```
+go run tools/icon/main.go
 go run tools/winres/main.go
 ```
 
@@ -96,6 +97,7 @@ The key is stretched with PBKDF2-SHA256; each connection derives its own keys wi
 | `internal/server/` | Local listener, request decoding and JSON responses |
 | `web/` | Embedded interface |
 | `assets/` | Icon sources |
+| `tools/icon/` | Icon generator: `assets/icon.svg`, `assets/nemesis.ico`, `web/img` |
 | `tools/winres/` | Windows resource generator |
 
 ## License
