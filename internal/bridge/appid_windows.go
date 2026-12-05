@@ -22,7 +22,7 @@ type propKey struct {
 type propVariant struct {
 	vt       uint16
 	reserved [3]uint16
-	val      uintptr
+	val      unsafe.Pointer
 	pad      uintptr
 }
 
@@ -52,25 +52,25 @@ func adoptAppID() {
 }
 
 //go:uintptrescapes
-func storeCall(obj uintptr, idx int, args ...uintptr) uintptr {
-	vtbl := *(*uintptr)(unsafe.Pointer(obj))
-	fn := *(*uintptr)(unsafe.Pointer(vtbl + uintptr(idx)*unsafe.Sizeof(uintptr(0))))
-	r, _, _ := syscall.SyscallN(fn, append([]uintptr{obj}, args...)...)
+func storeCall(obj unsafe.Pointer, idx int, args ...uintptr) uintptr {
+	vtbl := *(*unsafe.Pointer)(obj)
+	fn := *(*uintptr)(unsafe.Add(vtbl, uintptr(idx)*unsafe.Sizeof(uintptr(0))))
+	r, _, _ := syscall.SyscallN(fn, append([]uintptr{uintptr(obj)}, args...)...)
 	return r
 }
 
-func storedAppID(store uintptr) string {
+func storedAppID(store unsafe.Pointer) string {
 	var pv propVariant
-	if storeCall(store, 5, uintptr(unsafe.Pointer(&keyAppID)), uintptr(unsafe.Pointer(&pv))) != 0 || pv.val == 0 {
+	if storeCall(store, 5, uintptr(unsafe.Pointer(&keyAppID)), uintptr(unsafe.Pointer(&pv))) != 0 || pv.val == nil {
 		return ""
 	}
-	defer procAppIDTaskMemFree.Call(pv.val)
+	defer procAppIDTaskMemFree.Call(uintptr(pv.val))
 	if pv.vt != vtLPWStr {
 		return ""
 	}
 	var buf []uint16
-	for p := pv.val; ; p += 2 {
-		c := *(*uint16)(unsafe.Pointer(p))
+	for i := uintptr(0); ; i += 2 {
+		c := *(*uint16)(unsafe.Add(pv.val, i))
 		if c == 0 || len(buf) > 512 {
 			break
 		}
@@ -79,19 +79,19 @@ func storedAppID(store uintptr) string {
 	return syscall.UTF16ToString(buf)
 }
 
-func setStoreString(store uintptr, key *propKey, value string) {
+func setStoreString(store unsafe.Pointer, key *propKey, value string) {
 	s, err := syscall.UTF16PtrFromString(value)
 	if err != nil {
 		return
 	}
-	pv := propVariant{vt: vtLPWStr, val: uintptr(unsafe.Pointer(s))}
+	pv := propVariant{vt: vtLPWStr, val: unsafe.Pointer(s)}
 	storeCall(store, 6, uintptr(unsafe.Pointer(key)), uintptr(unsafe.Pointer(&pv)))
 	runtime.KeepAlive(s)
 }
 
 func tagWindow(hwnd uintptr) {
-	var store uintptr
-	if r, _, _ := procSHGetPropertyStoreForWindow.Call(hwnd, uintptr(unsafe.Pointer(&iidPropertyStore)), uintptr(unsafe.Pointer(&store))); r != 0 || store == 0 {
+	var store unsafe.Pointer
+	if r, _, _ := procSHGetPropertyStoreForWindow.Call(hwnd, uintptr(unsafe.Pointer(&iidPropertyStore)), uintptr(unsafe.Pointer(&store))); r != 0 || store == nil {
 		return
 	}
 	defer storeCall(store, 2)
