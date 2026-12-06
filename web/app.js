@@ -391,7 +391,7 @@ function settingsHTML() {
         <h3>${svg("cursor")}Mouse e teclado</h3>
         <div class="desc">Como a troca entre máquinas se comporta.</div>
         ${toggleRow("paused", "Pausar a troca entre máquinas", "O mouse fica só nesta máquina até você retomar. Atalho: Ctrl+Alt+P.", o.paused)}
-        ${toggleRow("hideCursor", "Esconder o cursor desta máquina quando ele estiver em outra", "Evita um cursor parado no meio da tela enquanto você usa a outra máquina.", o.hideCursor)}
+        ${toggleRow("hideCursor", "Esconder o cursor desta máquina quando ele estiver em outra", "Vale para os dois lados: some quando você leva o mouse daqui para outra máquina e quando volta de uma máquina que estava controlando esta. Reaparece quando o mouse volta ou quando alguém mexe no mouse ou teclado desta.", o.hideCursor)}
         ${toggleRow("switchWhileDragging", "Trocar de máquina com um botão do mouse pressionado", "Desligado, arrastar uma janela até a borda não leva o mouse para a outra máquina.", o.switchWhileDragging)}
         ${toggleRow("hotkeys", "Atalhos de teclado", "Ctrl+Alt+F1 a F4, Ctrl+Alt+L, Ctrl+Alt+P e Ctrl+Alt+R.", o.hotkeys)}
         ${toggleRow("keepAwake", "Manter as outras máquinas acordadas", "Enquanto você usa esta, as outras não entram em descanso de tela nem suspensão.", o.keepAwake)}

@@ -98,6 +98,7 @@ type Controller struct {
 	mods          map[uint16]bool
 	swallow       map[uint16]bool
 	controlledBy  string
+	parked        bool
 	moveBurst     int
 	burstStart    time.Time
 	lastPhysical  time.Time
@@ -338,6 +339,10 @@ func (c *Controller) hotkeyLocked(vk uint16) bool {
 func (c *Controller) physicalLocked(move bool) {
 	now := time.Now()
 	c.lastPhysical = now
+	if c.parked {
+		c.parked = false
+		c.later(showCursor)
+	}
 	if c.controlledBy == "" {
 		return
 	}
@@ -492,6 +497,10 @@ func (c *Controller) peerGone(id string) {
 		c.controlledBy = ""
 		c.changed()
 	}
+	if c.parked && c.controlledBy == "" {
+		c.parked = false
+		c.later(showCursor)
+	}
 }
 
 func (c *Controller) remote(p *Peer, typ byte, b []byte) {
@@ -519,6 +528,10 @@ func (c *Controller) remote(p *Peer, typ byte, b []byte) {
 		c.grabGen++
 		go c.watchGrab(p, c.grabGen)
 		c.later(func() { injectMove(pt) })
+		if c.parked {
+			c.parked = false
+			c.later(showCursor)
+		}
 		c.changed()
 		go c.n.clip.becameActive()
 		return
@@ -529,6 +542,10 @@ func (c *Controller) remote(p *Peer, typ byte, b []byte) {
 	switch typ {
 	case msgLeave:
 		c.controlledBy = ""
+		if c.opt.hideCursor {
+			c.parked = true
+			c.later(hideCursor)
+		}
 		c.changed()
 	case msgMove:
 		if pt, ok := decodePoint(b); ok {

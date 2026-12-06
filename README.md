@@ -8,6 +8,7 @@ One keyboard and mouse for several Windows machines on the same network. The cur
 | --- | --- |
 | Layout | Machines arranged like Windows display settings, per-monitor rectangles in physical pixels, edge snapping |
 | Edges | Crossing only where screens touch; all other edges stop the cursor; no wrap-around |
+| Cursor | With *hide cursor* on, a machine hides its cursor whenever the input is on another machine, whether it sent it there or was controlled and left; local mouse or keyboard input shows it again |
 | Input | Low-level mouse and keyboard hooks, relative movement, buttons, X buttons, vertical and horizontal wheel; keys sent as scan codes |
 | Games | When a fullscreen or cursor-clipping app hides the cursor, movement is sent as relative deltas and the cursor stays on that machine until the app releases it |
 | Clipboard | Text and images sent on copy; files and folders pulled when the cursor enters the machine, kept in a temporary folder (`%TEMP%\Nemesis`, only the latest transfer) and placed on the clipboard |
