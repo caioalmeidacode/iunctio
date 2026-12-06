@@ -352,10 +352,10 @@ function bindMachines() {
   const cv = $("#empty-cv");
   if (cv) Twins.attach(cv, { line: 1, speed: 0.7 });
   $("#save-name").onclick = () => act(() => api("POST", "/api/name", { name: $("#name").value })).then(r => r && toast("Nome salvo"));
-  $("#name").onkeydown = e => e.key === "Enter" && $("#save-name").click();
+  $("#name").onkeydown = e => { if (e.key === "Enter") $("#save-name").click(); };
   const add = () => act(() => api("POST", "/api/manual", { addr: $("#addr").value })).then(r => r && toast("Endereço adicionado. Conectando…"));
   $("#add-addr").onclick = add;
-  $("#addr").onkeydown = e => e.key === "Enter" && add();
+  $("#addr").onkeydown = e => { if (e.key === "Enter") add(); };
   $$("[data-unmanual]").forEach(b => b.onclick = () => act(() => api("DELETE", "/api/manual?addr=" + encodeURIComponent(b.dataset.unmanual))));
   $$("[data-forget]").forEach(b => b.onclick = () => {
     if (b.dataset.armed) return act(() => api("DELETE", "/api/peers/" + b.dataset.forget));
@@ -437,7 +437,7 @@ function settingsHTML() {
 function bindSettings() {
   const keyIn = $("#key");
   keyIn.oninput = () => { S.draftKey = keyIn.value; $("#key-save").disabled = false; };
-  keyIn.onkeydown = e => e.key === "Enter" && $("#key-save").click();
+  keyIn.onkeydown = e => { if (e.key === "Enter") $("#key-save").click(); };
   $("#key-eye").onclick = () => { S.draftKey = keyIn.value === S.st.key ? S.draftKey : keyIn.value; S.showKey = !S.showKey; render(true); };
   $("#key-copy").onclick = () => navigator.clipboard.writeText(keyIn.value).then(() => toast("Chave copiada"));
   $("#key-new").onclick = async () => {
@@ -522,7 +522,7 @@ function showOnboarding() {
     if (r) toast("Pronto. Procurando as outras máquinas…");
   };
   $("#ob-go", ob).onclick = submit;
-  keyIn.onkeydown = e => e.key === "Enter" && submit();
+  keyIn.onkeydown = e => { if (e.key === "Enter") submit(); };
   setMode("new");
 }
 
