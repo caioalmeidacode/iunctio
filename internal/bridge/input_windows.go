@@ -58,7 +58,7 @@ func sendMouse(in mouseInput) {
 	procSendInput.Call(1, ptr(&in), unsafe.Sizeof(in))
 }
 
-func injectMove(p layout.Point) {
+func localMove(p layout.Point) {
 	vx, vy := metric(smXVirtualScreen), metric(smYVirtualScreen)
 	vw, vh := metric(smCxVirtualScreen), metric(smCyVirtualScreen)
 	if vw <= 0 || vh <= 0 {
@@ -70,7 +70,7 @@ func injectMove(p layout.Point) {
 	sendMouse(mouseInput{dx: int32(nx), dy: int32(ny), flags: mouseeventfMove | mouseeventfAbsolute | mouseeventfVirtualDesk})
 }
 
-func injectRelative(dx, dy int32) {
+func localRelative(dx, dy int32) {
 	sendMouse(mouseInput{dx: dx, dy: dy, flags: mouseeventfMove})
 }
 
@@ -110,7 +110,7 @@ func foregroundFullscreen() bool {
 	return wr.left <= m.left && wr.top <= m.top && wr.right >= m.right && wr.bottom >= m.bottom
 }
 
-func injectButton(btn byte, down bool) {
+func localButton(btn byte, down bool) {
 	var in mouseInput
 	switch btn {
 	case 0:
@@ -135,11 +135,11 @@ func pick(cond bool, a, b uint32) uint32 {
 	return b
 }
 
-func injectWheel(horizontal bool, delta int32) {
+func localWheel(horizontal bool, delta int32) {
 	sendMouse(mouseInput{mouseData: uint32(delta), flags: pick(horizontal, mouseeventfHWheel, mouseeventfWheel)})
 }
 
-func injectKey(vk, scan uint16, ext, up bool) {
+func localKey(vk, scan uint16, ext, up bool) {
 	in := keyInput{typ: inputKeyboard, vk: vk, scan: scan, extra: injectTag}
 	if scan != 0 && vk != vkPause && vk != vkNumLock {
 		in.flags |= keyeventfScanCode

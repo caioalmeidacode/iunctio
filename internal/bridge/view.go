@@ -58,6 +58,7 @@ type StateView struct {
 	Admin       bool              `json:"admin"`
 	Exe         string            `json:"exe"`
 	Autostart   bool              `json:"autostartActive"`
+	SecureInput bool              `json:"secureInput"`
 }
 
 func (n *Node) State() StateView {
@@ -106,7 +107,7 @@ func (n *Node) State() StateView {
 		},
 		Manual: append([]string{}, s.Manual...), Peers: peers, Sightings: sightings, Failures: failures,
 		Layout: s.Layout, Control: n.Ctl.State(),
-		Admin: isAdmin(), Exe: exe, Autostart: autostartActive(),
+		Admin: isAdmin(), Exe: exe, Autostart: autostartActive(), SecureInput: secureInputActive(),
 	}
 }
 

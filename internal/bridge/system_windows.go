@@ -179,6 +179,9 @@ func IntegrateSystem(st *store.Store) {
 	}
 	runHidden("netsh", "advfirewall", "firewall", "delete", "rule", "name="+legacyName)
 	ensureFirewall(st, exe)
+	if err := startSecureInput(exe); err != nil {
+		notify("Tela de bloqueio e avisos do UAC", "Não foi possível preparar o controle seguro: "+err.Error())
+	}
 	if st.Get().RemoteUAC {
 		if err := SetRemoteUAC(true); err != nil {
 			notify("Prompts de administrador remotos", "Não foi possível ajustar o controle de conta de usuário: "+err.Error())

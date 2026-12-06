@@ -20,6 +20,9 @@ import (
 )
 
 func main() {
+	if bridge.RunHelperMode(os.Args[1:]) {
+		return
+	}
 	background := flag.Bool("background", false, "inicia sem abrir a janela")
 	flag.Parse()
 
